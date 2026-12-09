@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kauffman (1969) — Randomly Constructed Genetic Nets Exhibit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #F4F4F2;
+      --bg-panel: #F9F9F7;
+      --bg-subtle: #EFEFED;
+      --bg-subtle-hover: #E3E3DF;
+      --border-color: #D0D0CC;
+      --border-muted: #E2E2DE;
+      --text-primary: #1A1A1A;
+      --text-secondary: #4A4A46;
+      --text-muted: #5C5C58;
+      --active-bg: #1A1A1A;
+      --active-fg: #F9F9F7;
+      --tag-bg: rgba(249, 249, 247, 0.95);
+    }
+
+    body.dark-theme {
+      --bg-canvas: #121417;
+      --bg-panel: #1A1D22;
+      --bg-subtle: #23272E;
+      --bg-subtle-hover: #2C313A;
+      --border-color: #343942;
+      --border-muted: #282C34;
+      --text-primary: #EAECEF;
+      --text-secondary: #B0B6C0;
+      --text-muted: #88909C;
+      --active-bg: #EAECEF;
+      --active-fg: #121417;
+      --tag-bg: rgba(26, 29, 34, 0.93);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+    .font-mono-swiss {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .swiss-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-primary);
+    }
+    .swiss-btn {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 6.5px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .swiss-btn:hover {
+      background-color: var(--bg-subtle);
+    }
+    .swiss-btn.is-active {
+      background-color: var(--active-bg);
+      border-color: var(--active-bg);
+      color: var(--active-fg);
+    }
+    .swiss-btn-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 5px 8px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .swiss-btn-subtle:hover {
+      background-color: var(--bg-subtle-hover);
+    }
+    .swiss-btn-subtle.is-active {
+      background-color: var(--active-bg);
+      border-color: var(--active-bg);
+      color: var(--active-fg);
+    }
+
+    .swiss-action-pill {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      color: var(--text-primary);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, transform 0.1s ease;
+    }
+    .swiss-action-pill:hover {
+      background-color: var(--active-bg);
+      color: var(--active-fg);
+      border-color: var(--active-bg);
+    }
+    .swiss-action-pill:active {
+      transform: scale(0.98);
+    }
+
+    input[type="range"].swiss-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      background: var(--border-color);
+      border-radius: 0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].swiss-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 14px;
+      background: var(--text-primary);
+      border: 1px solid var(--text-primary);
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .museum-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background-color: var(--tag-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      white-space: nowrap;
+      z-index: 5;
+    }
+    .museum-tag.tag-gene-on {
+      border-color: var(--text-primary);
+      font-weight: 600;
+      z-index: 7;
+    }
+    .museum-tag.tag-gene-off {
+      opacity: 0.78;
+      z-index: 5;
+    }
+    .museum-tag.tag-attractor {
+      border-style: dashed;
+      font-weight: 600;
+      z-index: 8;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    .resize-handle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      right: 2px;
+      bottom: 2px;
+      cursor: nwse-resize;
+      touch-action: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 1px;
+      font-size: 9px;
+      line-height: 1;
+      color: var(--text-muted);
+      z-index: 10;
+    }
+    .resize-handle:hover {
+      color: var(--text-primary);
+    }
+    .is-dragging {
+      z-index: 45 !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+    }
+
+    .swiss-divider {
+      border-color: var(--border-muted);
+    }
+    .text-swiss-sec {
+      color: var(--text-secondary);
+    }
+    .text-swiss-muted {
+      color: var(--text-muted);
+    }
+    .bg-swiss-subtle {
+      background-color: var(--bg-subtle);
+    }
+
+    .swiss-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .swiss-scroll::-webkit-scrollbar-track {
+      background: var(--bg-canvas);
+    }
+    .swiss-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 2px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .demo-live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #B84A39;
+      animation: pulseDot 1.3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Boolean Genetic Net Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Projected Real-Time Labels Layer -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Restore Dock (Shown when panels are hidden) -->
+  <div id="restore-dock" class="fixed top-4 left-4 z-40 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+    <button onclick="restoreAllPanels()" id="btn-restore-all" class="hidden swiss-btn shadow-sm font-semibold">
+      <span>⊞ Show All Panels</span>
+    </button>
+    <button onclick="toggleLeftDrawer(true)" id="restore-left" class="hidden swiss-btn shadow-sm">
+      <span>+ Net &amp; Clock Panel</span>
+    </button>
+    <button onclick="toggleDrawer(true)" id="restore-right" class="hidden swiss-btn shadow-sm">
+      <span>+ Scaling &amp; Markov Panel</span>
+    </button>
+    <button onclick="toggleDemoVisibility(true)" id="restore-demo" class="hidden swiss-btn shadow-sm">
+      <span>+ Kauffman (1969) Guide</span>
+    </button>
+    <button onclick="toggleBottomBar(true)" id="restore-bottom" class="hidden swiss-btn shadow-sm">
+      <span>+ Control Bar</span>
+    </button>
+  </div>
+
+  <!-- Interactive Kauffman (1969) Walkthrough Card (Draggable & Hideable) -->
+  <div id="demo-callout" class="hidden fixed z-30 swiss-panel shadow-sm flex flex-col overflow-hidden" style="top: 16px; left: calc(50vw - 245px); width: 490px; height: 285px; min-width: 310px; min-height: 170px;">
+    <div id="demo-drag-handle" class="drag-handle flex items-center justify-between gap-2 border-b swiss-divider px-3.5 py-2 bg-swiss-subtle rounded-t-[3px] shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="font-mono-swiss text-[11px] text-swiss-muted" title="Drag to move card">⠿</span>
+        <span class="demo-live-dot"></span>
+        <span id="demo-step-badge" class="font-mono-swiss text-[10px] uppercase tracking-wider font-semibold">
+          Kauffman (1969) • Step 1 / 6
+        </span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="prevDemoStep()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]">Prev</button>
+        <button onclick="togglePauseDemo()" id="btn-demo-pause" class="swiss-btn-subtle px-2 py-0.5 text-[10px]">Pause</button>
+        <button onclick="nextDemoStep()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]">Next</button>
+        <button onclick="toggleDemoVisibility(false)" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Hide Card">Hide</button>
+        <button onclick="stopLiveDemo()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Close Guide">Stop</button>
+      </div>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto swiss-scroll flex-1 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <div id="demo-callout-title" class="text-[13px] font-semibold tracking-tight"></div>
+          <span id="demo-visual-regime" class="font-mono-swiss text-[9.5px] px-1.5 py-0.5 rounded-[2px] bg-swiss-subtle border swiss-divider font-semibold shrink-0">
+            K=2 • CANALIZED
+          </span>
+        </div>
+        <div id="demo-callout-focus" class="font-mono-swiss text-[9.5px] uppercase tracking-wider text-swiss-muted mt-0.5 mb-2"></div>
+        <p id="demo-callout-body" class="text-[11.5px] leading-relaxed text-swiss-sec"></p>
+
+        <!-- Visual 3D Legend Strip for Clearer Comprehension -->
+        <div class="mt-2 px-2.5 py-1.5 rounded-[3px] bg-swiss-subtle border swiss-divider flex flex-wrap items-center justify-between gap-2 font-mono-swiss text-[9.5px] text-swiss-sec">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #B84A39;"></span>
+            <span>Gene = 1 (Active)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-full" style="background-color: #8C8B84;"></span>
+            <span>Gene = 0 (Off)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-3 h-0.5" style="background-color: #2B6CB0;"></span>
+            <span>State Trajectory</span>
+          </span>
+        </div>
+
+        <div id="demo-callout-note" class="mt-1.5 px-2.5 py-1.5 rounded-[3px] bg-swiss-subtle border swiss-divider font-mono-swiss text-[10px] text-swiss-sec"></div>
+      </div>
+
+      <div>
+        <div class="mt-2.5 pt-2 border-t swiss-divider flex flex-wrap items-center justify-between gap-1.5">
+          <span class="font-mono-swiss text-[9.5px] uppercase tracking-wider text-swiss-muted font-semibold">
+            Run Experiment:
+          </span>
+          <div id="demo-callout-actions" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div class="mt-2.5 flex items-center gap-1">
+          <button onclick="jumpToDemoStep(0)" id="step-pill-0" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all"></button>
+          <button onclick="jumpToDemoStep(1)" id="step-pill-1" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all"></button>
+          <button onclick="jumpToDemoStep(2)" id="step-pill-2" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all"></button>
+          <button onclick="jumpToDemoStep(3)" id="step-pill-3" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all"></button>
+          <button onclick="jumpToDemoStep(4)" id="step-pill-4" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all"></button>
+          <button onclick="jumpToDemoStep(5)" id="step-pill-5" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all"></button>
+        </div>
+        <div class="mt-1 h-0.5 w-full bg-swiss-subtle overflow-hidden rounded-[2px]">
+          <div id="demo-progress-bar" class="h-full transition-all duration-200" style="width: 16%; background-color: var(--text-primary);"></div>
+        </div>
+      </div>
+    </div>
+    <div id="demo-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize guide">◿</div>
+  </div>
+
+  <!-- LEFT PANEL: Binary Net Clock, Attractor Cycles & Gene Inspector (Draggable & Hideable) -->
+  <aside id="left-drawer" class="fixed z-20 swiss-panel flex flex-col overflow-hidden" style="top: 16px; left: 16px; height: calc(100vh - 84px); width: 336px; max-width: calc(92vw);">
+    <div id="left-drag-handle" class="drag-handle px-3.5 py-2.5 border-b swiss-divider bg-swiss-subtle">
+      <div class="flex items-center justify-between gap-2 border-b swiss-divider pb-1 mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono-swiss text-[11px] text-swiss-muted" title="Drag to move panel">⠿</span>
+          <span class="font-mono-swiss text-[9.5px] uppercase tracking-widest text-swiss-muted">
+            J. Theor. Biol. 22 (1969) 437–467
+          </span>
+        </div>
+        <button onclick="toggleTheme()" id="btn-theme-top" class="swiss-btn px-2 py-0.5 text-[10px]">
+          <svg id="icon-theme" class="w-3 h-3 stroke-current" fill="none" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+          <span id="label-theme">Dark Mode</span>
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-[14px] font-semibold tracking-tight">
+          Random Genetic Nets
+        </h1>
+        <button onclick="toggleLeftDrawer(false)" class="swiss-btn-subtle px-1.5 py-0.5 text-[10px]">
+          Hide
+        </button>
+      </div>
+      <p class="text-[10.5px] leading-snug text-swiss-sec mt-0.5">
+        Click any 3D gene node to flip its binary state (0 ↔ 1) or inspect its Boolean truth table.
+      </p>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto swiss-scroll flex flex-col gap-3.5 flex-1">
+      <!-- 1. Clocked Automaton Controls -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            1. Synchronous Clock (T → T+1)
+          </span>
+          <span id="clock-readout" class="font-mono-swiss text-[10.5px] font-semibold">
+            T = 0
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="toggleClockRun()" id="btn-clock-run" class="swiss-btn justify-center py-1.5 text-[10.5px] is-active">
+            <span id="label-clock-run">⏸ Pause</span>
+          </button>
+          <button onclick="stepNetOnce()" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            <span>⏭ +1 Step</span>
+          </button>
+          <button onclick="perturbRandomGeneNoise()" class="swiss-btn justify-center py-1.5 text-[10.5px]" title="Flip 1 random gene for 1 step (Section 5.6 noise)">
+            <span>⚡ 1-Bit Noise</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="randomizeNetTopology()" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            <span>🎲 New Random Net</span>
+          </button>
+          <button onclick="randomizeInitialState()" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            <span>↺ Random State</span>
+          </button>
+        </div>
+
+        <!-- Clock Speed Slider -->
+        <div>
+          <div class="flex justify-between text-[10.5px] mb-1">
+            <span class="font-medium">Clock Rate (steps / sec)</span>
+            <span id="readout-clock-rate" class="font-mono-swiss text-swiss-sec">2.2 Hz</span>
+          </div>
+          <input type="range" id="slider-clock-rate" class="swiss-slider" min="0.5" max="8.0" step="0.2" value="2.2" oninput="setClockRate(this.value)">
+        </div>
+      </div>
+
+      <!-- 2. Detected Attractor Cycle & Transient Telemetry -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            2. Attractor &amp; Cycle Telemetry
+          </span>
+          <span id="attractor-badge" class="font-mono-swiss text-[10px] px-1.5 py-0.5 rounded-[2px] bg-swiss-subtle border swiss-divider">
+            Searching...
+          </span>
+        </div>
+
+        <div class="bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider font-mono-swiss text-[10px] flex flex-col gap-1">
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Transient Run-In:</span>
+            <span id="stat-transient" class="font-semibold">— steps</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Cycle Length (Period):</span>
+            <span id="stat-cycle-len" class="font-semibold">— states</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Active Genes (1s):</span>
+            <span id="stat-active-genes" class="font-semibold">0 / 24</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Hamming Activity ΔH:</span>
+            <span id="stat-activity" class="font-semibold">0 genes</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Discovered Modes:</span>
+            <span id="stat-modes-found" class="font-semibold">0 attractors</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Inspected Binary Gene & Boolean Truth Table -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            3. Selected Gene Logic (2^2^K)
+          </span>
+          <button onclick="flipSelectedGene()" class="swiss-btn-subtle py-0.5 px-2 text-[10px]">
+            Toggle 0/1
+          </button>
+        </div>
+
+        <div id="gene-inspector-box" class="bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider text-[10px] font-mono-swiss">
+          <div id="inspected-gene-header" class="font-semibold text-[11px] text-[var(--text-primary)]">
+            Gene G01 • State = 0
+          </div>
+          <div id="inspected-gene-inputs" class="text-swiss-sec mt-0.5">
+            Inputs: from G04, G11
+          </div>
+          <div id="inspected-gene-fn" class="text-swiss-muted mt-0.5">
+            Boolean Rule #6 (XOR)
+          </div>
+          <div id="inspected-gene-table" class="grid grid-cols-4 gap-1 mt-2 pt-1.5 border-t swiss-divider text-[9px] text-center"></div>
+        </div>
+      </div>
+    </div>
+    <div id="left-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize panel">◿</div>
+  </aside>
+
+  <!-- RIGHT PANEL: Connectivity K, Boolean Canalization, Scaling Laws & Markov Transitions (Draggable & Hideable) -->
+  <aside id="inspector-drawer" class="fixed z-20 swiss-panel flex flex-col overflow-hidden" style="top: 16px; right: 16px; height: calc(100vh - 84px); width: 336px; max-width: calc(92vw);">
+    <div id="right-drag-handle" class="drag-handle flex items-center justify-between px-3.5 py-2.5 border-b swiss-divider bg-swiss-subtle">
+      <div class="flex items-center gap-2">
+        <span class="font-mono-swiss text-[11px] text-swiss-muted" title="Drag to move panel">⠿</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wider">
+          Connectivity, Scaling &amp; Markov
+        </span>
+      </div>
+      <button onclick="toggleDrawer(false)" class="swiss-btn-subtle px-1.5 py-0.5 text-[10px]">
+        Hide
+      </button>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto swiss-scroll flex flex-col gap-3.5 flex-1">
+      <!-- 1. Input Connectivity K & Boolean Function Ensemble -->
+      <div class="flex flex-col gap-2">
+        <div class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+          1. Connectivity K &amp; Boolean Rules
+        </div>
+        <div class="grid grid-cols-4 gap-1">
+          <button onclick="setConnectivityK(1)" id="btn-k-1" class="swiss-btn justify-center py-1.5 text-[10px]">K=1</button>
+          <button onclick="setConnectivityK(2)" id="btn-k-2" class="swiss-btn justify-center py-1.5 text-[10px] is-active">K=2</button>
+          <button onclick="setConnectivityK(3)" id="btn-k-3" class="swiss-btn justify-center py-1.5 text-[10px]">K=3</button>
+          <button onclick="setConnectivityK(5)" id="btn-k-5" class="swiss-btn justify-center py-1.5 text-[10px]">K=N</button>
+        </div>
+
+        <div class="flex items-center justify-between bg-swiss-subtle p-2 rounded-[3px] border swiss-divider">
+          <div>
+            <div class="text-[10.5px] font-medium">Exclude Tautology &amp; Contradiction</div>
+            <div class="text-[9.5px] text-swiss-muted">Removes constant 0/1 foci (14 of 16 rules)</div>
+          </div>
+          <input type="checkbox" id="chk-no-const" onchange="toggleExcludeConstants(this.checked)" class="cursor-pointer">
+        </div>
+
+        <p id="k-regime-note" class="text-[10px] text-swiss-sec leading-snug bg-swiss-subtle p-2 rounded-[3px] border swiss-divider">
+          <strong>K = 2 Regime (Section 5):</strong> Orderly canalized behavior, short cycles (~√N), few attractors, and restricted noise transitions—biologically realistic stability.
+        </p>
+      </div>
+
+      <!-- 2. Kauffman Scaling Laws (Figs. 4, 7 & 12–13) -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            2. Kauffman Scaling vs. Genome Size N
+          </span>
+          <span id="readout-n-genome" class="font-mono-swiss text-[10px] font-semibold">N = 2,000</span>
+        </div>
+
+        <input type="range" id="slider-n-genome" class="swiss-slider" min="16" max="2000000" step="16" value="2000" oninput="setGenomeSize(this.value)">
+
+        <div class="bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider font-mono-swiss text-[10px] flex flex-col gap-1">
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Total State Space (2^N):</span>
+            <span id="scale-state-space" class="font-semibold">10^602</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Median Cycle (1 min/step):</span>
+            <span id="scale-cycle-time" class="font-semibold">~50 min (Bacteria)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Predicted Modes (~√(N/2)):</span>
+            <span id="scale-modes" class="font-semibold">~32 attractors</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-swiss-sec">Phylum Benchmark:</span>
+            <span id="scale-phylum" class="font-semibold">E. coli (~2,000 genes)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Markov Noise Perturbation Matrix & Canalized Transitions (Figs. 9–10) -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            3. Markov Noise Transitions (Fig. 10)
+          </span>
+          <button onclick="computeMarkovMatrix()" class="swiss-btn-subtle py-0.5 px-2 text-[10px]">
+            Sample Noise
+          </button>
+        </div>
+        <div id="markov-matrix-box" class="bg-swiss-subtle p-2 rounded-[3px] border swiss-divider font-mono-swiss text-[9.5px] text-swiss-sec">
+          Click "Sample Noise" to perturb cycle states by 1 bit and build the attractor transition Markov chain.
+        </div>
+      </div>
+
+      <!-- 4. Camera Viewpoints -->
+      <div class="border-t swiss-divider pt-3">
+        <div class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold mb-1.5">
+          4. Camera Viewpoints
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="setCameraView('oblique')" id="view-oblique" class="swiss-btn justify-center py-1.5 text-[10px] is-active">
+            Oblique Net
+          </button>
+          <button onclick="setCameraView('top')" id="view-top" class="swiss-btn justify-center py-1.5 text-[10px]">
+            Top Circuit Map
+          </button>
+          <button onclick="setCameraView('attractors')" id="view-attractors" class="swiss-btn justify-center py-1.5 text-[10px]">
+            Attractor Basins
+          </button>
+          <button onclick="setCameraView('side')" id="view-side" class="swiss-btn justify-center py-1.5 text-[10px]">
+            Elevation View
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="right-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize panel">◿</div>
+  </aside>
+
+  <!-- Toast Notice -->
+  <div id="swiss-notice" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-30 swiss-panel px-3.5 py-2 text-[11px] font-medium">
+    <span id="swiss-notice-text"></span>
+  </div>
+
+  <!-- Primary Control Bar (Draggable & Hideable) -->
+  <nav id="bottom-control-bar" class="fixed z-20 max-w-[calc(100vw-1.5rem)]" style="bottom: 16px; left: calc(50vw - 415px);">
+    <div class="swiss-panel px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+      <div id="bottom-drag-handle" class="drag-handle px-1.5 py-1 text-swiss-muted font-mono-swiss text-[12px] border-r swiss-divider" title="Drag to move bar">
+        ⠿
+      </div>
+
+      <button onclick="toggleLeftDrawer()" id="btn-left-drawer" class="swiss-btn whitespace-nowrap is-active">
+        <span>Clock &amp; Genes</span>
+      </button>
+
+      <button onclick="stepNetOnce()" class="swiss-btn whitespace-nowrap">
+        <span>⏭ Step T+1</span>
+      </button>
+
+      <button onclick="perturbRandomGeneNoise()" class="swiss-btn whitespace-nowrap">
+        <span>⚡ Noise Perturb</span>
+      </button>
+
+      <button onclick="randomizeNetTopology()" class="swiss-btn whitespace-nowrap">
+        <span>🎲 New Net</span>
+      </button>
+
+      <button onclick="toggleWiresVisibility()" id="btn-wires" class="swiss-btn whitespace-nowrap is-active">
+        <span>Coupling Links</span>
+      </button>
+
+      <button onclick="togglePartLabels()" id="btn-part-labels" class="swiss-btn whitespace-nowrap is-active">
+        <span>Part Labels</span>
+      </button>
+
+      <button onclick="toggleLiveDemo()" id="btn-live-demo" class="swiss-btn whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <polygon points="6,4 20,12 6,20" fill="currentColor" stroke="none"/>
+        </svg>
+        <span id="label-live-demo">Kauffman (1969) Demo</span>
+      </button>
+
+      <button onclick="toggleDrawer()" id="btn-drawer" class="swiss-btn whitespace-nowrap is-active">
+        <span>Scaling &amp; Markov</span>
+      </button>
+
+      <button onclick="toggleBottomBar(false)" class="swiss-btn-subtle px-2 py-1 text-[10px] whitespace-nowrap">
+        Hide
+      </button>
+      <div id="bottom-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize bar">◿</div>
+    </div>
+  </nav>
+
+  <script>
+    /**
+     * ============================================================================
+     * KAUFFMAN (1969) RANDOM BOOLEAN GENETIC NETS — INTERACTIVE 3D EXHIBIT
+     * Based on: S. A. Kauffman, "Metabolic Stability and Epigenesis in Randomly
+     * Constructed Genetic Nets", J. Theor. Biol. (1969) 22, 437-467.
+     * ============================================================================
+     */
+
+    const NET_SIZE = 24; // 24 binary genes rendered in 3D ring/lattice with live state-space trajectory
+
+    const STATE = {
+      theme: 'light',
+      K: 2,                     // Inputs per gene: 1, 2, 3, or 5 (K=N chaotic limit)
+      excludeConstants: false,  // Exclude tautology (all 1s) & contradiction (all 0s)
+      genomeN: 2000,            // Genome size N for Kauffman scaling projections (16 .. 2,000,000)
+      clockRunning: true,
+      clockRate: 2.2,           // Steps per second
+      stepT: 0,
+      showWires: true,
+      showLabels: true,
+      selectedGeneIdx: 0,
+      hoveredGeneIdx: null,
+      history: [],              // Array of binary arrays (length NET_SIZE)
+      discoveredCycles: [],     // Array of { signature, period, transient, color, memberSet }
+      currentCycleIdx: -1,
+      currentTransient: 0,
+      lastActivityCount: 0,
+      cameraTween: null,
+      demoActive: false,
+      demoPaused: false,
+      demoHidden: false,
+      demoStepIndex: 0,
+      demoStepElapsed: 0
+    };
+
+    // Each gene i has: inputs[0..K-1], truthTable[0..2^K - 1], state (0 or 1), mesh, halo, pos3D
+    let genes = [];
+    let linksGroup, genesGroup, trajectoryGroup, basinFloorMesh;
+    let scene, camera, renderer, controls;
+    let ambientLight, hemiLight, keyLight;
+    let raycaster, pointerNDC;
+    let projectedTagElements = [];
+    let noticeTimer = null;
+    let activeDragState = null;
+    let activeResizeState = null;
+
+    const ATTRACTOR_PALETTE = ['#2B6CB0', '#B84A39', '#3E6B52', '#8A5A2B', '#6B4E71', '#2C7A7B'];
+
+    const CAMERA_VIEWS = {
+      oblique: { pos: new THREE.Vector3(0, 12.5, 22.0), target: new THREE.Vector3(0, 0.2, 0) },
+      top: { pos: new THREE.Vector3(0, 24.5, 1.5), target: new THREE.Vector3(0, 0, 0) },
+      attractors: { pos: new THREE.Vector3(11.5, 9.5, 14.5), target: new THREE.Vector3(0, -1.8, 0) },
+      side: { pos: new THREE.Vector3(21.0, 4.5, 0.5), target: new THREE.Vector3(0, 0.2, 0) }
+    };
+
+    const DEMO_STEPS = [
+      {
+        label: '1. Binary Genes & Boolean Switching Rules (Section 2)',
+        focus: '2^2^K Truth Tables • Synchronous Discrete Clock T → T+1',
+        duration: 11.5,
+        note: 'For K=2 inputs there are 2^(2^2) = 16 Boolean functions; for K=3 there are 256.',
+        actions: [
+          { text: 'Step T+1', fn: () => stepNetOnce() },
+          { text: 'Toggle Selected Gene', fn: () => flipSelectedGene() },
+          { text: 'New Random Net', fn: () => randomizeNetTopology() }
+        ],
+        setup: () => {
+          setConnectivityK(2, true);
+          setCameraView('oblique');
+          randomizeNetTopology(true);
+        },
+        body: 'Kauffman models each formal gene as a binary switch (ON = 1, OFF = 0) receiving K randomly chosen inputs and executing one of 2^(2^K) Boolean functions at each clocked moment T → T+1. Click any glowing sphere to inspect its truth table or flip its state.'
+      },
+      {
+        label: '2. Short Behavior Cycles & Order at K = 2 (Section 5.1–5.3)',
+        focus: 'State Space 2^N vs. Short Limit Cycles • Hamming Activity Decay',
+        duration: 12.0,
+        note: 'Even though 24 genes have 16,777,216 states, K=2 nets settle rapidly into short cycles.',
+        actions: [
+          { text: 'Randomize Initial State', fn: () => randomizeInitialState() },
+          { text: 'Toggle No Tautology/Contradiction', fn: () => {
+            const chk = document.getElementById('chk-no-const');
+            if (chk) { chk.checked = !chk.checked; toggleExcludeConstants(chk.checked); }
+          }}
+        ],
+        setup: () => {
+          setConnectivityK(2, true);
+          setCameraView('attractors');
+          randomizeInitialState(true);
+        },
+        body: 'In a net of N genes, there are 2^N possible states, yet because the net is deterministic and finite, every run-in (transient) eventually enters a repeating state cycle. Along the trajectory, the number of genes changing per step (activity) drops sharply as the net locks onto a cycle.'
+      },
+      {
+        label: '3. Connectivity K = 1 vs. K = 2 vs. K = N Chaos (Sections 3–5, 5.7)',
+        focus: 'Structural Regime Shift • Why Low Connectivity (K = 2 or 3) Is Essential',
+        duration: 12.0,
+        note: 'Totally connected nets (K = N) yield cycle lengths ~√(2^N) — astronomically long.',
+        actions: [
+          { text: 'Switch to K = 1 (Loops)', fn: () => setConnectivityK(1) },
+          { text: 'Switch to K = 2 (Canalized)', fn: () => setConnectivityK(2) },
+          { text: 'Switch to K = N (Chaotic)', fn: () => setConnectivityK(5) }
+        ],
+        setup: () => {
+          setConnectivityK(5, true);
+          setCameraView('oblique');
+        },
+        body: 'Kauffman tests how input connectivity K governs stability. Totally connected nets (K = N) behave like random mappings with cycle lengths near √(2^N) (over 10^150 states for N=1000), and K=1 nets break into long-period loops. At K=2 (and K=3), order and short cycles emerge spontaneously without hand-tuning.'
+      },
+      {
+        label: '4. Genome Scaling: Replication Time & Cell Types (Sections 7–8)',
+        focus: 'Log-Log Scaling (~N^0.5) • Comparing Net Cycles to Organisms & Cell Types',
+        duration: 12.0,
+        note: 'Kauffman compares cycle period to cell replication time (~1 min/step) and attractor count to cell types.',
+        actions: [
+          { text: 'Bacteria (N ≈ 2,000)', fn: () => { const s = document.getElementById('slider-n-genome'); if (s) { s.value = 2000; setGenomeSize(2000); } } },
+          { text: 'Human Scale (N ≈ 2×10^6)', fn: () => { const s = document.getElementById('slider-n-genome'); if (s) { s.value = 2000000; setGenomeSize(2000000); } } }
+        ],
+        setup: () => {
+          setConnectivityK(2, true);
+          const s = document.getElementById('slider-n-genome');
+          if (s) { s.value = 2000; setGenomeSize(2000); }
+          setCameraView('top');
+        },
+        body: 'In Kauffman’s scaling analysis (Figs. 4, 7, 12 & 13), median cycle lengths and the number of distinct attractors per net grow slowly—roughly as a power law of genome size N—matching how cell replication times and cell-type counts scale across organisms from bacteria to metazoans.'
+      },
+      {
+        label: '5. Noise Perturbations & Markov Chains Between Modes (Sections 5.6 & 8)',
+        focus: '1-Bit State Noise • Restricted Transitions & Ergodic Sets (Figs. 9–10)',
+        duration: 12.5,
+        note: 'Most 1-gene flips return to the same cycle (~0.85–0.95); shifts reach only a few neighbors.',
+        actions: [
+          { text: 'Inject 1-Bit Noise', fn: () => perturbRandomGeneNoise() },
+          { text: 'Compute Markov Matrix', fn: () => computeMarkovMatrix() }
+        ],
+        setup: () => {
+          setConnectivityK(2, true);
+          setCameraView('oblique');
+          computeMarkovMatrix(true);
+        },
+        body: 'When a single gene is flipped for one time step (biochemical noise), the net usually returns to its current cycle or transitions to only one of a few nearby cycles—not all cycles at once. Treating each attractor cycle as a state under noise yields a Markov chain with transient and ergodic sets.'
+      },
+      {
+        label: '6. Differentiation as Restricted Mode Transitions (Section 8)',
+        focus: 'Mutually Exclusive Attractors • Canalized Lineage Pathways & Stability',
+        duration: 12.0,
+        note: 'Because a deterministic state cannot lie on two cycles, attractors represent discrete cell modes.',
+        actions: [
+          { text: 'Inject Noise Pulse', fn: () => perturbRandomGeneNoise() },
+          { text: 'Sample Markov Chain', fn: () => computeMarkovMatrix() }
+        ],
+        setup: () => {
+          setConnectivityK(2, true);
+          setCameraView('attractors');
+          computeMarkovMatrix(true);
+        },
+        body: 'Kauffman proposes that distinct attractors correspond to discrete cell types/modes, while restricted noise-driven transitions between cycles model differentiation sequences, competence branch points, and stability against random biochemical fluctuations.'
+      }
+    ];
+
+    function buildTruthTable(k, excludeConstants) {
+      const rows = 1 << k;
+      const table = new Array(rows);
+      let valid = false;
+      while (!valid) {
+        for (let i = 0; i < rows; i++) {
+          table[i] = Math.random() < 0.5 ? 0 : 1;
+        }
+        if (!excludeConstants) {
+          valid = true;
+        } else {
+          const sum = table.reduce((acc, v) => acc + v, 0);
+          valid = sum > 0 && sum < rows;
+        }
+      }
+      return table;
+    }
+
+    function stateToKey(arr) {
+      return arr.join('');
+    }
+
+    function createRandomNet(k, excludeConstants) {
+      const effectiveK = Math.min(k, NET_SIZE - 1);
+      const newGenes = [];
+
+      for (let i = 0; i < NET_SIZE; i++) {
+        // Choose K distinct random input indices
+        const pool = [];
+        for (let j = 0; j < NET_SIZE; j++) {
+          if (j !== i) pool.push(j);
+        }
+        for (let j = pool.length - 1; j > 0; j--) {
+          const r = Math.floor(Math.random() * (j + 1));
+          const tmp = pool[j];
+          pool[j] = pool[r];
+          pool[r] = tmp;
+        }
+        const inputs = pool.slice(0, effectiveK).sort((a, b) => a - b);
+        const truthTable = buildTruthTable(effectiveK, excludeConstants);
+
+        // Arrange genes in a 3D architectural ring/helix layout
+        const angle = (i / NET_SIZE) * Math.PI * 2;
+        const radius = 7.4;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const y = 0.8 + ((i % 3) - 1) * 0.45;
+
+        newGenes.push({
+          id: i,
+          code: `G${String(i + 1).padStart(2, '0')}`,
+          inputs,
+          truthTable,
+          state: Math.random() < 0.5 ? 1 : 0,
+          pos3D: new THREE.Vector3(x, y, z),
+          mesh: null,
+          halo: null
+        });
+      }
+
+      return newGenes;
+    }
+
+    function computeNextStateFrom(stateArr, geneList = genes) {
+      const next = new Array(NET_SIZE);
+      for (let i = 0; i < NET_SIZE; i++) {
+        const g = geneList[i];
+        let addr = 0;
+        for (let b = 0; b < g.inputs.length; b++) {
+          const bit = stateArr[g.inputs[b]] ? 1 : 0;
+          addr = (addr << 1) | bit;
+        }
+        next[i] = g.truthTable[addr];
+      }
+      return next;
+    }
+
+    function traceTrajectoryFromState(startState, maxSteps = 220, geneList = genes) {
+      const seenIndex = new Map();
+      const seq = [startState.slice()];
+      seenIndex.set(stateToKey(seq[0]), 0);
+
+      for (let s = 1; s <= maxSteps; s++) {
+        const nxt = computeNextStateFrom(seq[s - 1], geneList);
+        const key = stateToKey(nxt);
+        if (seenIndex.has(key)) {
+          const entryIdx = seenIndex.get(key);
+          const cycleStates = seq.slice(entryIdx);
+          return {
+            transient: entryIdx,
+            period: cycleStates.length,
+            cycleStates,
+            cycleKey: cycleStates.slice().sort().join('|'),
+            trajectory: seq.concat([nxt])
+          };
+        }
+        seenIndex.set(key, s);
+        seq.push(nxt);
+      }
+
+      return {
+        transient: maxSteps,
+        period: 1,
+        cycleStates: [seq[seq.length - 1]],
+        cycleKey: stateToKey(seq[seq.length - 1]),
+        trajectory: seq
+      };
+    }
+
+    function analyzeCurrentTrajectory() {
+      const curState = genes.map((g) => g.state);
+      const res = traceTrajectoryFromState(curState, 240);
+
+      let existingIdx = STATE.discoveredCycles.findIndex((c) => c.cycleKey === res.cycleKey);
+      if (existingIdx === -1) {
+        const color = ATTRACTOR_PALETTE[STATE.discoveredCycles.length % ATTRACTOR_PALETTE.length];
+        STATE.discoveredCycles.push({
+          id: STATE.discoveredCycles.length + 1,
+          cycleKey: res.cycleKey,
+          period: res.period,
+          transient: res.transient,
+          color,
+          sampleState: res.cycleStates[0].slice()
+        });
+        existingIdx = STATE.discoveredCycles.length - 1;
+      }
+
+      STATE.currentCycleIdx = existingIdx;
+      STATE.currentTransient = res.transient;
+      updateTrajectoryRibbon(res.trajectory, STATE.discoveredCycles[existingIdx].color);
+      updateAttractorBasinNodes();
+    }
+
+    function initScene() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#F4F4F2');
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.copy(CAMERA_VIEWS.oblique.pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.copy(CAMERA_VIEWS.oblique.target);
+
+      ambientLight = new THREE.AmbientLight('#FFFFFF', 0.65);
+      scene.add(ambientLight);
+
+      hemiLight = new THREE.HemisphereLight('#FFFFFF', '#DCDCD6', 0.45);
+      scene.add(hemiLight);
+
+      keyLight = new THREE.DirectionalLight('#FFFDF9', 0.72);
+      keyLight.position.set(14, 24, 16);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      // Architectural stage ring & attractor basin platform
+      const plateGeo = new THREE.CylinderGeometry(10.5, 10.8, 0.35, 64);
+      const plateMat = new THREE.MeshStandardMaterial({ color: '#E6E5E0', roughness: 0.9, metalness: 0.05 });
+      basinFloorMesh = new THREE.Mesh(plateGeo, plateMat);
+      basinFloorMesh.position.set(0, -2.6, 0);
+      basinFloorMesh.receiveShadow = true;
+      scene.add(basinFloorMesh);
+
+      const gridHelper = new THREE.GridHelper(20, 20, '#B8B8B2', '#DCDCD6');
+      gridHelper.position.set(0, -2.41, 0);
+      scene.add(gridHelper);
+
+      genesGroup = new THREE.Group();
+      linksGroup = new THREE.Group();
+      trajectoryGroup = new THREE.Group();
+      scene.add(linksGroup);
+      scene.add(trajectoryGroup);
+      scene.add(genesGroup);
+
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+      setupPointerInteraction(renderer.domElement);
+      setupDraggablePanels();
+      setupKeyboardControls();
+
+      randomizeNetTopology(true);
+      updateScalingReadouts();
+      updateRestoreDock();
+    }
+
+    function rebuildNet3D() {
+      // Clear previous 3D genes and links
+      while (genesGroup.children.length > 0) {
+        const ch = genesGroup.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+        genesGroup.remove(ch);
+      }
+      while (linksGroup.children.length > 0) {
+        const ch = linksGroup.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+        linksGroup.remove(ch);
+      }
+
+      const isDark = STATE.theme === 'dark';
+      const nodeGeo = new THREE.SphereGeometry(0.42, 28, 28);
+      const haloGeo = new THREE.RingGeometry(0.56, 0.7, 32);
+      haloGeo.rotateX(-Math.PI / 2);
+
+      genes.forEach((g, idx) => {
+        const isOn = g.state === 1;
+        const mat = new THREE.MeshStandardMaterial({
+          color: isOn ? (isDark ? '#F59E0B' : '#B84A39') : (isDark ? '#4B5563' : '#8C8B84'),
+          roughness: 0.42,
+          metalness: 0.25
+        });
+        const mesh = new THREE.Mesh(nodeGeo, mat);
+        mesh.position.copy(g.pos3D);
+        mesh.castShadow = true;
+        mesh.userData.geneIdx = idx;
+        genesGroup.add(mesh);
+        g.mesh = mesh;
+
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: isDark ? '#EAECEF' : '#1A1A1A',
+          side: THREE.DoubleSide,
+          visible: idx === STATE.selectedGeneIdx
+        });
+        const halo = new THREE.Mesh(haloGeo, haloMat);
+        halo.position.set(g.pos3D.x, g.pos3D.y - 0.44, g.pos3D.z);
+        genesGroup.add(halo);
+        g.halo = halo;
+
+        // Directed input edges from input genes -> recipient gene g
+        g.inputs.forEach((srcIdx) => {
+          const src = genes[srcIdx];
+          if (!src) return;
+          const mid = src.pos3D.clone().add(g.pos3D).multiplyScalar(0.5);
+          mid.y -= 0.75;
+          const curve = new THREE.QuadraticBezierCurve3(src.pos3D.clone(), mid, g.pos3D.clone());
+          const pts = curve.getPoints(16);
+          const geo = new THREE.BufferGeometry().setFromPoints(pts);
+          const lineMat = new THREE.LineBasicMaterial({
+            color: src.state === 1 ? (isDark ? '#F59E0B' : '#B84A39') : (isDark ? '#64748B' : '#9E9D96'),
+            transparent: true,
+            opacity: src.state === 1 ? 0.75 : 0.32
+          });
+          const line = new THREE.Line(geo, lineMat);
+          line.userData = { srcIdx, dstIdx: idx };
+          linksGroup.add(line);
+        });
+      });
+
+      linksGroup.visible = STATE.showWires;
+      rebuildProjectedTags();
+      updateGeneInspectorUI();
+      updateReadouts();
+    }
+
+    function syncGeneVisuals() {
+      const isDark = STATE.theme === 'dark';
+      genes.forEach((g, idx) => {
+        if (!g.mesh) return;
+        const isOn = g.state === 1;
+        g.mesh.material.color.set(isOn ? (isDark ? '#F59E0B' : '#B84A39') : (isDark ? '#4B5563' : '#8C8B84'));
+        if (g.halo) {
+          g.halo.material.visible = idx === STATE.selectedGeneIdx;
+        }
+      });
+
+      linksGroup.children.forEach((line) => {
+        const srcIdx = line.userData?.srcIdx;
+        if (typeof srcIdx === 'number' && genes[srcIdx]) {
+          const active = genes[srcIdx].state === 1;
+          line.material.color.set(active ? (isDark ? '#F59E0B' : '#B84A39') : (isDark ? '#64748B' : '#9E9D96'));
+          line.material.opacity = active ? 0.75 : 0.32;
+        }
+      });
+    }
+
+    function updateTrajectoryRibbon(trajectoryStates, colorHex) {
+      while (trajectoryGroup.children.length > 0) {
+        const ch = trajectoryGroup.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+        trajectoryGroup.remove(ch);
+      }
+
+      if (!trajectoryStates || trajectoryStates.length < 2) return;
+
+      // Map each state in trajectory to a point above the attractor floor
+      const pts = trajectoryStates.map((st, idx) => {
+        const ones = st.reduce((a, b) => a + b, 0);
+        const frac = ones / NET_SIZE;
+        const angle = (idx / Math.max(1, trajectoryStates.length)) * Math.PI * 2;
+        const r = 1.6 + frac * 3.4;
+        const y = -2.2 + Math.min(2.2, idx * 0.04);
+        return new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r);
+      });
+
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: colorHex || '#2B6CB0',
+        linewidth: 2
+      });
+      const ribbon = new THREE.Line(geo, mat);
+      trajectoryGroup.add(ribbon);
+    }
+
+    function updateAttractorBasinNodes() {
+      // Remove previous attractor markers (tagged with userData.isAttractorMarker)
+      const toRemove = genesGroup.children.filter((c) => c.userData?.isAttractorMarker);
+      toRemove.forEach((m) => {
+        m.geometry.dispose();
+        m.material.dispose();
+        genesGroup.remove(m);
+      });
+
+      STATE.discoveredCycles.forEach((cyc, idx) => {
+        const angle = (idx / Math.max(1, STATE.discoveredCycles.length)) * Math.PI * 2 + 0.4;
+        const r = 4.5;
+        const ax = Math.cos(angle) * r;
+        const az = Math.sin(angle) * r;
+        const ay = -2.25;
+
+        const markerGeo = new THREE.CylinderGeometry(0.45, 0.58, 0.25, 24);
+        const markerMat = new THREE.MeshStandardMaterial({
+          color: cyc.color,
+          roughness: 0.45,
+          metalness: 0.2
+        });
+        const marker = new THREE.Mesh(markerGeo, markerMat);
+        marker.position.set(ax, ay, az);
+        marker.userData = { isAttractorMarker: true, cycleIdx: idx };
+        genesGroup.add(marker);
+      });
+    }
+
+    function stepNetOnce() {
+      const prevState = genes.map((g) => g.state);
+      const nextState = computeNextStateFrom(prevState, genes);
+
+      let flips = 0;
+      for (let i = 0; i < NET_SIZE; i++) {
+        if (nextState[i] !== prevState[i]) flips++;
+        genes[i].state = nextState[i];
+      }
+
+      STATE.stepT += 1;
+      STATE.lastActivityCount = flips;
+      STATE.history.push(nextState);
+      if (STATE.history.length > 240) STATE.history.shift();
+
+      syncGeneVisuals();
+      analyzeCurrentTrajectory();
+      updateGeneInspectorUI();
+      updateReadouts();
+    }
+
+    function perturbRandomGeneNoise() {
+      const targetIdx = Math.floor(Math.random() * NET_SIZE);
+      genes[targetIdx].state = genes[targetIdx].state === 1 ? 0 : 1;
+      STATE.selectedGeneIdx = targetIdx;
+      STATE.stepT += 1;
+      syncGeneVisuals();
+      analyzeCurrentTrajectory();
+      updateGeneInspectorUI();
+      updateReadouts();
+      showNotice(`1-Bit Noise: flipped ${genes[targetIdx].code} → ${genes[targetIdx].state}`);
+    }
+
+    function flipSelectedGene() {
+      const g = genes[STATE.selectedGeneIdx];
+      if (!g) return;
+      g.state = g.state === 1 ? 0 : 1;
+      syncGeneVisuals();
+      analyzeCurrentTrajectory();
+      updateGeneInspectorUI();
+      updateReadouts();
+      showNotice(`${g.code} set to ${g.state}`);
+    }
+
+    function randomizeNetTopology(silent = false) {
+      STATE.discoveredCycles = [];
+      STATE.history = [];
+      STATE.stepT = 0;
+      STATE.lastActivityCount = 0;
+      genes = createRandomNet(STATE.K, STATE.excludeConstants);
+      STATE.history.push(genes.map((g) => g.state));
+      rebuildNet3D();
+      analyzeCurrentTrajectory();
+      if (!silent) showNotice(`Constructed new random Boolean net (N=${NET_SIZE}, K=${STATE.K})`);
+    }
+
+    function randomizeInitialState(silent = false) {
+      STATE.stepT = 0;
+      STATE.lastActivityCount = 0;
+      genes.forEach((g) => {
+        g.state = Math.random() < 0.5 ? 1 : 0;
+      });
+      STATE.history = [genes.map((g) => g.state)];
+      syncGeneVisuals();
+      analyzeCurrentTrajectory();
+      updateGeneInspectorUI();
+      updateReadouts();
+      if (!silent) showNotice('Assigned new random initial binary state');
+    }
+
+    function setConnectivityK(kValue, silent = false) {
+      STATE.K = kValue;
+      [1, 2, 3, 5].forEach((val) => {
+        const b = document.getElementById(`btn-k-${val}`);
+        if (b) b.classList.toggle('is-active', val === kValue);
+      });
+
+      const noteEl = document.getElementById('k-regime-note');
+      if (noteEl) {
+        if (kValue === 1) {
+          noteEl.innerHTML = '<strong>K = 1 Regime (Section 4):</strong> Net decomposes into disjoint loops; cycle lengths scale up to twice the LCM of loop sizes—biologically unrealistic for large nets.';
+        } else if (kValue === 2) {
+          noteEl.innerHTML = '<strong>K = 2 Regime (Section 5):</strong> Orderly canalized behavior, short cycles (~√N), few attractors, and restricted noise transitions—biologically realistic stability.';
+        } else if (kValue === 3) {
+          noteEl.innerHTML = '<strong>K = 3 Regime (Section 5.7):</strong> Still exhibits short cycles and few modes relative to 2^N, showing low connectivity rather than K=2 alone drives order.';
+        } else {
+          noteEl.innerHTML = '<strong>K = N Chaotic Limit (Section 3):</strong> Random mapping of 2^N states gives expected cycle length ~√(2^N) (~10^150 states for N=1000)—unstable and biologically impossible.';
+        }
+      }
+
+      randomizeNetTopology(true);
+      if (!silent) showNotice(`Connectivity set to ${kValue === 5 ? 'K = N (Full)' : 'K = ' + kValue}`);
+    }
+
+    function toggleExcludeConstants(checked) {
+      STATE.excludeConstants = Boolean(checked);
+      randomizeNetTopology(true);
+      showNotice(
+        STATE.excludeConstants
+          ? 'Excluded tautology & contradiction (14/16 K=2 rules)'
+          : 'All 2^(2^K) Boolean rules enabled'
+      );
+    }
+
+    function setGenomeSize(val) {
+      STATE.genomeN = Math.max(16, parseInt(val, 10) || 2000);
+      updateScalingReadouts();
+    }
+
+    function updateScalingReadouts() {
+      const N = STATE.genomeN;
+      const labelEl = document.getElementById('readout-n-genome');
+      if (labelEl) labelEl.textContent = `N = ${N.toLocaleString()}`;
+
+      // log10(2^N) = N * log10(2)
+      const log10States = (N * Math.log10(2)).toFixed(0);
+      const stateSpaceEl = document.getElementById('scale-state-space');
+      if (stateSpaceEl) stateSpaceEl.textContent = `10^${log10States}`;
+
+      // Kauffman scaling: median cycle length scales roughly with N^0.55 (1 min / state transition)
+      const estCycleSteps = Math.max(1, Math.round(Math.pow(N, 0.55)));
+      const cycleTimeEl = document.getElementById('scale-cycle-time');
+      if (cycleTimeEl) {
+        if (estCycleSteps < 120) {
+          cycleTimeEl.textContent = `~${estCycleSteps} min (~${estCycleSteps} steps)`;
+        } else {
+          cycleTimeEl.textContent = `~${(estCycleSteps / 60).toFixed(1)} hr (~${estCycleSteps.toLocaleString()} steps)`;
+        }
+      }
+
+      // Predicted number of modes ~ sqrt(N / 2)
+      const estModes = Math.max(1, Math.round(Math.sqrt(N / 2)));
+      const modesEl = document.getElementById('scale-modes');
+      if (modesEl) modesEl.textContent = `~${estModes.toLocaleString()} attractors`;
+
+      const phylumEl = document.getElementById('scale-phylum');
+      if (phylumEl) {
+        if (N <= 500) phylumEl.textContent = 'Minimal / Proto-Net';
+        else if (N <= 8000) phylumEl.textContent = 'Bacteria / Yeast (~2k–10k)';
+        else if (N <= 100000) phylumEl.textContent = 'Fungi / Sponge / Hydra';
+        else if (N <= 1000000) phylumEl.textContent = 'Invertebrate / Vertebrate';
+        else phylumEl.textContent = 'Mammalian / Human (~2×10^6)';
+      }
+    }
+
+    function computeMarkovMatrix(silent = false) {
+      if (STATE.discoveredCycles.length === 0) analyzeCurrentTrajectory();
+      const cycles = STATE.discoveredCycles;
+      const box = document.getElementById('markov-matrix-box');
+      if (!box) return;
+
+      const maxCheck = Math.min(cycles.length, 4);
+      const rows = [];
+
+      for (let cIdx = 0; cIdx < maxCheck; cIdx++) {
+        const base = cycles[cIdx].sampleState.slice();
+        const counts = new Array(maxCheck).fill(0);
+        let selfCount = 0;
+        const trials = Math.min(NET_SIZE, 12);
+
+        for (let g = 0; g < trials; g++) {
+          const pert = base.slice();
+          pert[g] = pert[g] === 1 ? 0 : 1;
+          const res = traceTrajectoryFromState(pert, 140);
+          const hitIdx = cycles.findIndex((c) => c.cycleKey === res.cycleKey);
+          if (hitIdx === cIdx) selfCount++;
+          else if (hitIdx >= 0 && hitIdx < maxCheck) counts[hitIdx]++;
+        }
+
+        const pSelf = (selfCount / trials).toFixed(2);
+        const others = counts
+          .map((cnt, k) => (k !== cIdx && cnt > 0 ? `→C${k + 1}:${(cnt / trials).toFixed(2)}` : null))
+          .filter(Boolean)
+          .join(' ');
+        rows.push(`C${cIdx + 1} (p=${pSelf} self) ${others || '• canalized'}`);
+      }
+
+      box.innerHTML = `<div class="font-semibold text-[var(--text-primary)] mb-1">1-Bit Perturbation Transition Estimates:</div>` +
+        rows.map((r) => `<div>${r}</div>`).join('');
+      if (!silent) showNotice('Sampled 1-bit noise Markov transitions across attractor cycles');
+    }
+
+    function updateGeneInspectorUI() {
+      const g = genes[STATE.selectedGeneIdx];
+      if (!g) return;
+      const hdr = document.getElementById('inspected-gene-header');
+      const inp = document.getElementById('inspected-gene-inputs');
+      const fnEl = document.getElementById('inspected-gene-fn');
+      const tbl = document.getElementById('inspected-gene-table');
+
+      const inputNames = g.inputs.map((idx) => genes[idx]?.code || `G${idx + 1}`).join(', ') || 'None';
+      const ruleCode = g.truthTable.join('');
+
+      if (hdr) hdr.textContent = `${g.code} • State = ${g.state} (${g.state === 1 ? 'ACTIVE / ON' : 'REPRESSED / OFF'})`;
+      if (inp) inp.textContent = `Inputs (K=${g.inputs.length}): ${inputNames}`;
+      if (fnEl) fnEl.textContent = `Output Vector: [${ruleCode}] (2^${1 << g.inputs.length} = ${1 << (1 << g.inputs.length)} rules)`;
+
+      if (tbl) {
+        const k = g.inputs.length;
+        const entries = [];
+        for (let addr = 0; addr < g.truthTable.length; addr++) {
+          const bits = addr.toString(2).padStart(Math.max(1, k), '0');
+          entries.push(`<div class="px-1 py-0.5 rounded-[2px] bg-swiss-panel border swiss-divider">${bits}→<b>${g.truthTable[addr]}</b></div>`);
+        }
+        tbl.innerHTML = entries.join('');
+      }
+    }
+
+    function updateReadouts() {
+      const clk = document.getElementById('clock-readout');
+      if (clk) clk.textContent = `T = ${STATE.stepT}`;
+
+      const trEl = document.getElementById('stat-transient');
+      if (trEl) trEl.textContent = `${STATE.currentTransient} steps`;
+
+      const cycEl = document.getElementById('stat-cycle-len');
+      const curCyc = STATE.discoveredCycles[STATE.currentCycleIdx];
+      if (cycEl) cycEl.textContent = curCyc ? `${curCyc.period} states` : '—';
+
+      const activeCount = genes.reduce((acc, g) => acc + (g.state ? 1 : 0), 0);
+      const actEl = document.getElementById('stat-active-genes');
+      if (actEl) actEl.textContent = `${activeCount} / ${NET_SIZE}`;
+
+      const hamEl = document.getElementById('stat-activity');
+      if (hamEl) hamEl.textContent = `${STATE.lastActivityCount} genes`;
+
+      const modesEl = document.getElementById('stat-modes-found');
+      if (modesEl) modesEl.textContent = `${STATE.discoveredCycles.length} attractors`;
+
+      const badge = document.getElementById('attractor-badge');
+      if (badge && curCyc) {
+        badge.textContent = `Cycle #${curCyc.id} (P=${curCyc.period})`;
+      }
+    }
+
+    /**
+     * Real-Time 3D Part Labels for Moving/Active Gene Nodes, Links & Attractor Basins
+     */
+    function rebuildProjectedTags() {
+      const layer = document.getElementById('labels-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      projectedTagElements = [];
+
+      genes.forEach((g, idx) => {
+        const el = document.createElement('div');
+        el.className = `museum-tag ${g.state === 1 ? 'tag-gene-on' : 'tag-gene-off'}`;
+        el.textContent = `${g.code}: ${g.state}`;
+        layer.appendChild(el);
+        projectedTagElements.push({ el, kind: 'gene', geneIdx: idx });
+      });
+
+      const floorTag = document.createElement('div');
+      floorTag.className = 'museum-tag tag-attractor';
+      floorTag.textContent = 'State-Space Trajectory & Attractors';
+      layer.appendChild(floorTag);
+      projectedTagElements.push({ el: floorTag, kind: 'floor', pos: new THREE.Vector3(0, -2.2, 0) });
+    }
+
+    function updateProjectedTags() {
+      if (!STATE.showLabels) return;
+      if (projectedTagElements.length === 0) rebuildProjectedTags();
+
+      projectedTagElements.forEach((item) => {
+        if (item.kind === 'gene') {
+          const g = genes[item.geneIdx];
+          if (!g) return;
+          const worldPos = g.pos3D.clone().add(new THREE.Vector3(0, 0.78, 0));
+          const p = worldPos.project(camera);
+          if (p.z > 1) {
+            item.el.style.display = 'none';
+            return;
+          }
+          item.el.style.display = 'block';
+          item.el.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
+          item.el.style.top = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
+          item.el.className = `museum-tag ${g.state === 1 ? 'tag-gene-on' : 'tag-gene-off'}`;
+          item.el.textContent = `${g.code} • ${g.state === 1 ? 'ON (1)' : 'OFF (0)'}`;
+        } else if (item.kind === 'floor') {
+          const p = item.pos.clone().project(camera);
+          if (p.z > 1) {
+            item.el.style.display = 'none';
+            return;
+          }
+          item.el.style.display = 'block';
+          item.el.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
+          item.el.style.top = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
+        }
+      });
+    }
+
+    function toggleClockRun() {
+      STATE.clockRunning = !STATE.clockRunning;
+      const btn = document.getElementById('btn-clock-run');
+      const lbl = document.getElementById('label-clock-run');
+      if (btn) btn.classList.toggle('is-active', STATE.clockRunning);
+      if (lbl) lbl.textContent = STATE.clockRunning ? '⏸ Pause' : '▶ Run';
+    }
+
+    function setClockRate(val) {
+      STATE.clockRate = parseFloat(val);
+      const el = document.getElementById('readout-clock-rate');
+      if (el) el.textContent = `${STATE.clockRate.toFixed(1)} Hz`;
+    }
+
+    function toggleWiresVisibility() {
+      STATE.showWires = !STATE.showWires;
+      if (linksGroup) linksGroup.visible = STATE.showWires;
+      const btn = document.getElementById('btn-wires');
+      if (btn) btn.classList.toggle('is-active', STATE.showWires);
+    }
+
+    function togglePartLabels() {
+      STATE.showLabels = !STATE.showLabels;
+      const btn = document.getElementById('btn-part-labels');
+      if (btn) btn.classList.toggle('is-active', STATE.showLabels);
+      const layer = document.getElementById('labels-layer');
+      if (layer) layer.style.display = STATE.showLabels ? 'block' : 'none';
+    }
+
+    function setCameraView(viewKey) {
+      const v = CAMERA_VIEWS[viewKey];
+      if (!v) return;
+      document.querySelectorAll('[id^="view-"]').forEach((b) => b.classList.remove('is-active'));
+      const active = document.getElementById(`view-${viewKey}`);
+      if (active) active.classList.add('is-active');
+
+      STATE.cameraTween = {
+        startPos: camera.position.clone(),
+        endPos: v.pos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: v.target.clone(),
+        progress: 0
+      };
+    }
+
+    function toggleTheme() {
+      STATE.theme = STATE.theme === 'light' ? 'dark' : 'light';
+      const isDark = STATE.theme === 'dark';
+      document.body.classList.toggle('dark-theme', isDark);
+
+      const lbl = document.getElementById('label-theme');
+      if (lbl) lbl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      scene.background = new THREE.Color(isDark ? '#121417' : '#F4F4F2');
+      if (basinFloorMesh) basinFloorMesh.material.color.set(isDark ? '#1F232A' : '#E6E5E0');
+      syncGeneVisuals();
+      analyzeCurrentTrajectory();
+    }
+
+    function setupPointerInteraction(domElement) {
+      let downPos = { x: 0, y: 0 };
+      domElement.addEventListener('pointerdown', (e) => {
+        downPos = { x: e.clientX, y: e.clientY };
+      });
+      domElement.addEventListener('pointerup', (e) => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        const meshes = genes.map((g) => g.mesh).filter(Boolean);
+        const hits = raycaster.intersectObjects(meshes, false);
+        if (hits.length > 0) {
+          const gIdx = hits[0].object.userData.geneIdx;
+          if (typeof gIdx === 'number') {
+            STATE.selectedGeneIdx = gIdx;
+            genes[gIdx].state = genes[gIdx].state === 1 ? 0 : 1;
+            syncGeneVisuals();
+            analyzeCurrentTrajectory();
+            updateGeneInspectorUI();
+            updateReadouts();
+            showNotice(`Flipped ${genes[gIdx].code} → ${genes[gIdx].state}`);
+          }
+        }
+      });
+    }
+
+    function setupKeyboardControls() {
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.key === ' ') {
+          e.preventDefault();
+          stepNetOnce();
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          STATE.selectedGeneIdx = (STATE.selectedGeneIdx + 1) % NET_SIZE;
+          syncGeneVisuals();
+          updateGeneInspectorUI();
+        } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          STATE.selectedGeneIdx = (STATE.selectedGeneIdx - 1 + NET_SIZE) % NET_SIZE;
+          syncGeneVisuals();
+          updateGeneInspectorUI();
+        }
+      });
+    }
+
+    function makeElementDraggable(panelEl, handleEl) {
+      if (!panelEl || !handleEl) return;
+      handleEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        e.preventDefault();
+        const rect = panelEl.getBoundingClientRect();
+        panelEl.style.left = `${rect.left}px`;
+        panelEl.style.top = `${rect.top}px`;
+        panelEl.style.right = 'auto';
+        panelEl.style.bottom = 'auto';
+        panelEl.classList.add('is-dragging');
+        activeDragState = {
+          panelEl,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top
+        };
+      });
+    }
+
+    function makeElementResizable(panelEl, resizeEl, minWidth = 240, minHeight = 140) {
+      if (!panelEl || !resizeEl) return;
+      resizeEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = panelEl.getBoundingClientRect();
+        panelEl.style.left = `${rect.left}px`;
+        panelEl.style.top = `${rect.top}px`;
+        panelEl.style.width = `${rect.width}px`;
+        panelEl.style.height = `${rect.height}px`;
+        panelEl.style.maxWidth = 'calc(100vw - 16px)';
+        panelEl.style.right = 'auto';
+        panelEl.style.bottom = 'auto';
+        panelEl.classList.add('is-dragging');
+        activeResizeState = {
+          panelEl,
+          startX: e.clientX,
+          startY: e.clientY,
+          startWidth: rect.width,
+          startHeight: rect.height,
+          minWidth,
+          minHeight
+        };
+      });
+    }
+
+    function setupDraggablePanels() {
+      makeElementDraggable(document.getElementById('left-drawer'), document.getElementById('left-drag-handle'));
+      makeElementDraggable(document.getElementById('inspector-drawer'), document.getElementById('right-drag-handle'));
+      makeElementDraggable(document.getElementById('demo-callout'), document.getElementById('demo-drag-handle'));
+      makeElementDraggable(document.getElementById('bottom-control-bar'), document.getElementById('bottom-drag-handle'));
+
+      makeElementResizable(document.getElementById('left-drawer'), document.getElementById('left-resize-handle'), 250, 180);
+      makeElementResizable(document.getElementById('inspector-drawer'), document.getElementById('right-resize-handle'), 250, 180);
+      makeElementResizable(document.getElementById('demo-callout'), document.getElementById('demo-resize-handle'), 310, 160);
+      makeElementResizable(document.getElementById('bottom-control-bar'), document.getElementById('bottom-resize-handle'), 280, 44);
+
+      window.addEventListener('pointermove', (e) => {
+        if (activeResizeState) {
+          const { panelEl, startX, startY, startWidth, startHeight, minWidth, minHeight } = activeResizeState;
+          const rect = panelEl.getBoundingClientRect();
+          const maxW = Math.max(minWidth, window.innerWidth - rect.left - 8);
+          const maxH = Math.max(minHeight, window.innerHeight - rect.top - 8);
+          const nextW = Math.min(maxW, Math.max(minWidth, startWidth + (e.clientX - startX)));
+          const nextH = Math.min(maxH, Math.max(minHeight, startHeight + (e.clientY - startY)));
+          panelEl.style.width = `${nextW}px`;
+          panelEl.style.height = `${nextH}px`;
+          return;
+        }
+        if (!activeDragState) return;
+        const { panelEl, offsetX, offsetY } = activeDragState;
+        const rect = panelEl.getBoundingClientRect();
+        const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+        panelEl.style.left = `${Math.min(maxLeft, Math.max(8, e.clientX - offsetX))}px`;
+        panelEl.style.top = `${Math.min(maxTop, Math.max(8, e.clientY - offsetY))}px`;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (activeResizeState) {
+          activeResizeState.panelEl.classList.remove('is-dragging');
+          activeResizeState = null;
+        }
+        if (activeDragState) {
+          activeDragState.panelEl.classList.remove('is-dragging');
+          activeDragState = null;
+        }
+      });
+    }
+
+    function clampAllPanelsToViewport() {
+      ['left-drawer', 'inspector-drawer', 'demo-callout', 'bottom-control-bar'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden')) return;
+        const rect = el.getBoundingClientRect();
+        const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+        if (rect.left > maxLeft || rect.left < 8) {
+          el.style.left = `${Math.min(maxLeft, Math.max(8, rect.left))}px`;
+          el.style.right = 'auto';
+        }
+        if (rect.top > maxTop || rect.top < 8) {
+          el.style.top = `${Math.min(maxTop, Math.max(8, rect.top))}px`;
+          el.style.bottom = 'auto';
+        }
+      });
+    }
+
+    function updateRestoreDock() {
+      const leftHidden = document.getElementById('left-drawer')?.classList.contains('hidden');
+      const rightHidden = document.getElementById('inspector-drawer')?.classList.contains('hidden');
+      const bottomHidden = document.getElementById('bottom-control-bar')?.classList.contains('hidden');
+      const demoHidden = STATE.demoActive && STATE.demoHidden;
+
+      document.getElementById('restore-left')?.classList.toggle('hidden', !leftHidden);
+      document.getElementById('restore-right')?.classList.toggle('hidden', !rightHidden);
+      document.getElementById('restore-bottom')?.classList.toggle('hidden', !bottomHidden);
+      document.getElementById('restore-demo')?.classList.toggle('hidden', !demoHidden);
+
+      const anyHidden = Boolean(leftHidden || rightHidden || bottomHidden || demoHidden);
+      document.getElementById('btn-restore-all')?.classList.toggle('hidden', !anyHidden);
+    }
+
+    function restoreAllPanels() {
+      toggleLeftDrawer(true);
+      toggleDrawer(true);
+      toggleBottomBar(true);
+      if (STATE.demoActive) toggleDemoVisibility(true);
+      clampAllPanelsToViewport();
+      showNotice('All panels restored');
+    }
+
+    function toggleDrawer(forceState) {
+      const d = document.getElementById('inspector-drawer');
+      const b = document.getElementById('btn-drawer');
+      if (!d) return;
+      const show = typeof forceState === 'boolean' ? forceState : d.classList.contains('hidden');
+      d.classList.toggle('hidden', !show);
+      if (b) b.classList.toggle('is-active', show);
+      updateRestoreDock();
+    }
+
+    function toggleLeftDrawer(forceState) {
+      const d = document.getElementById('left-drawer');
+      const b = document.getElementById('btn-left-drawer');
+      if (!d) return;
+      const show = typeof forceState === 'boolean' ? forceState : d.classList.contains('hidden');
+      d.classList.toggle('hidden', !show);
+      if (b) b.classList.toggle('is-active', show);
+      updateRestoreDock();
+    }
+
+    function toggleBottomBar(forceState) {
+      const bar = document.getElementById('bottom-control-bar');
+      if (!bar) return;
+      const show = typeof forceState === 'boolean' ? forceState : bar.classList.contains('hidden');
+      bar.classList.toggle('hidden', !show);
+      updateRestoreDock();
+    }
+
+    function toggleDemoVisibility(forceVisible) {
+      if (!STATE.demoActive) return;
+      STATE.demoHidden = typeof forceVisible === 'boolean' ? !forceVisible : !STATE.demoHidden;
+      renderDemoStepUI();
+      updateRestoreDock();
+    }
+
+    function showNotice(msg) {
+      const box = document.getElementById('swiss-notice');
+      const txt = document.getElementById('swiss-notice-text');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      if (noticeTimer) clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    /* Walkthrough Controller */
+    function renderDemoStepUI() {
+      const card = document.getElementById('demo-callout');
+      const btn = document.getElementById('btn-live-demo');
+      const lbl = document.getElementById('label-live-demo');
+      const pauseBtn = document.getElementById('btn-demo-pause');
+      if (!card || !btn || !lbl) return;
+
+      if (!STATE.demoActive) {
+        card.classList.add('hidden');
+        btn.classList.remove('is-active');
+        lbl.textContent = 'Kauffman (1969) Demo';
+        updateRestoreDock();
+        return;
+      }
+
+      card.classList.toggle('hidden', STATE.demoHidden);
+      btn.classList.add('is-active');
+      lbl.textContent = 'Stop Demo';
+      updateRestoreDock();
+
+      const total = DEMO_STEPS.length;
+      const idx = Math.max(0, Math.min(total - 1, STATE.demoStepIndex));
+      const step = DEMO_STEPS[idx];
+
+      document.getElementById('demo-step-badge').textContent = `Kauffman (1969) • Step ${idx + 1} / ${total}`;
+      document.getElementById('demo-callout-title').textContent = step.label;
+      document.getElementById('demo-callout-focus').textContent = step.focus;
+      document.getElementById('demo-callout-body').textContent = step.body;
+      const regimeBadge = document.getElementById('demo-visual-regime');
+      if (regimeBadge) {
+        const kLabel = STATE.K === 5 ? 'K=N (CHAOS)' : `K=${STATE.K}`;
+        const curCyc = STATE.discoveredCycles[STATE.currentCycleIdx];
+        regimeBadge.textContent = curCyc ? `${kLabel} • PERIOD ${curCyc.period}` : kLabel;
+      }
+      const noteEl = document.getElementById('demo-callout-note');
+      if (noteEl) noteEl.textContent = step.note || '';
+
+      const actionsEl = document.getElementById('demo-callout-actions');
+      if (actionsEl) {
+        actionsEl.innerHTML = '';
+        (step.actions || []).forEach((act) => {
+          const b = document.createElement('button');
+          b.className = 'swiss-action-pill';
+          b.textContent = act.text;
+          b.onclick = act.fn;
+          actionsEl.appendChild(b);
+        });
+      }
+
+      for (let i = 0; i < total; i++) {
+        const pill = document.getElementById(`step-pill-${i}`);
+        if (pill) pill.style.backgroundColor = i === idx ? 'var(--text-primary)' : 'var(--bg-subtle)';
+      }
+
+      if (pauseBtn) {
+        pauseBtn.textContent = STATE.demoPaused ? 'Resume' : 'Pause';
+        pauseBtn.classList.toggle('is-active', STATE.demoPaused);
+      }
+
+      const pct = ((idx + Math.min(1, STATE.demoStepElapsed / step.duration)) / total) * 100;
+      document.getElementById('demo-progress-bar').style.width = `${pct.toFixed(1)}%`;
+    }
+
+    function applyDemoStep(index) {
+      const total = DEMO_STEPS.length;
+      STATE.demoStepIndex = ((index % total) + total) % total;
+      STATE.demoStepElapsed = 0;
+      renderDemoStepUI();
+      try {
+        DEMO_STEPS[STATE.demoStepIndex].setup();
+      } catch (err) {
+        console.error('Demo step error:', err);
+      }
+    }
+
+    function jumpToDemoStep(index) {
+      STATE.demoActive = true;
+      STATE.demoPaused = true;
+      STATE.demoHidden = false;
+      applyDemoStep(index);
+    }
+
+    function startLiveDemo() {
+      STATE.demoActive = true;
+      STATE.demoPaused = false;
+      STATE.demoHidden = false;
+      applyDemoStep(0);
+    }
+
+    function stopLiveDemo() {
+      STATE.demoActive = false;
+      STATE.demoPaused = false;
+      STATE.demoHidden = false;
+      STATE.demoStepElapsed = 0;
+      renderDemoStepUI();
+    }
+
+    function toggleLiveDemo() {
+      if (STATE.demoActive) stopLiveDemo();
+      else startLiveDemo();
+    }
+
+    function togglePauseDemo() {
+      if (!STATE.demoActive) return;
+      STATE.demoPaused = !STATE.demoPaused;
+      renderDemoStepUI();
+    }
+
+    function nextDemoStep() {
+      if (!STATE.demoActive) { startLiveDemo(); return; }
+      STATE.demoPaused = false;
+      applyDemoStep(STATE.demoStepIndex + 1);
+    }
+
+    function prevDemoStep() {
+      if (!STATE.demoActive) { startLiveDemo(); return; }
+      STATE.demoPaused = false;
+      applyDemoStep(STATE.demoStepIndex - 1);
+    }
+
+    function stepLiveDemo(dt) {
+      if (!STATE.demoActive || STATE.demoPaused) return;
+      const step = DEMO_STEPS[STATE.demoStepIndex];
+      if (!step) return;
+      STATE.demoStepElapsed += Math.min(dt, 0.1);
+      if (STATE.demoStepElapsed >= step.duration) {
+        if (STATE.demoStepIndex + 1 < DEMO_STEPS.length) {
+          applyDemoStep(STATE.demoStepIndex + 1);
+        } else {
+          STATE.demoPaused = true;
+          renderDemoStepUI();
+          showNotice('Kauffman (1969) walkthrough complete — explore freely');
+          return;
+        }
+      }
+      const pct = ((STATE.demoStepIndex + Math.min(1, STATE.demoStepElapsed / step.duration)) / DEMO_STEPS.length) * 100;
+      const bar = document.getElementById('demo-progress-bar');
+      if (bar) bar.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    let lastTime = performance.now();
+    let clockAccum = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      stepLiveDemo(dt);
+
+      if (STATE.clockRunning) {
+        clockAccum += Math.min(dt, 0.1);
+        const interval = 1 / Math.max(0.2, STATE.clockRate);
+        while (clockAccum >= interval) {
+          clockAccum -= interval;
+          stepNetOnce();
+        }
+      }
+
+      if (STATE.cameraTween) {
+        const tw = STATE.cameraTween;
+        tw.progress = Math.min(1, tw.progress + dt * 2.2);
+        const ease = 1 - Math.pow(1 - tw.progress, 3);
+        camera.position.lerpVectors(tw.startPos, tw.endPos, ease);
+        controls.target.lerpVectors(tw.startTarget, tw.endTarget, ease);
+        if (tw.progress >= 1) STATE.cameraTween = null;
+      }
+
+      controls.update();
+      updateProjectedTags();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      clampAllPanelsToViewport();
+    });
+
+    window.onload = function () {
+      initScene();
+      startLiveDemo();
+      animate();
+    };
+  </script>
+</body>
+</html>

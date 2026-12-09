@@ -1,0 +1,3263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waddington's Epigenetic Landscape — Chapter 2 Interactive Exhibit (1957)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #F4F4F2;
+      --bg-panel: #F9F9F7;
+      --bg-subtle: #EFEFED;
+      --bg-subtle-hover: #E3E3DF;
+      --border-color: #D0D0CC;
+      --border-muted: #E2E2DE;
+      --text-primary: #1A1A1A;
+      --text-secondary: #4A4A46;
+      --text-muted: #5C5C58;
+      --active-bg: #1A1A1A;
+      --active-fg: #F9F9F7;
+      --tag-bg: rgba(249, 249, 247, 0.94);
+      --accent-rust: #B84A39;
+      --accent-blue: #2B6CB0;
+    }
+
+    body.dark-theme {
+      --bg-canvas: #121417;
+      --bg-panel: #1A1D22;
+      --bg-subtle: #23272E;
+      --bg-subtle-hover: #2C313A;
+      --border-color: #343942;
+      --border-muted: #282C34;
+      --text-primary: #EAECEF;
+      --text-secondary: #B0B6C0;
+      --text-muted: #88909C;
+      --active-bg: #EAECEF;
+      --active-fg: #121417;
+      --tag-bg: rgba(26, 29, 34, 0.92);
+      --accent-rust: #F87171;
+      --accent-blue: #60A5FA;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+    .font-mono-swiss {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Swiss Editorial Flat Controls */
+    .swiss-panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-primary);
+    }
+    .swiss-btn {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 7px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .swiss-btn:hover {
+      background-color: var(--bg-subtle);
+    }
+    .swiss-btn.is-active {
+      background-color: var(--active-bg);
+      border-color: var(--active-bg);
+      color: var(--active-fg);
+    }
+    .swiss-btn-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 8px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .swiss-btn-subtle:hover {
+      background-color: var(--bg-subtle-hover);
+    }
+    .swiss-btn-subtle.is-active {
+      background-color: var(--active-bg);
+      border-color: var(--active-bg);
+      color: var(--active-fg);
+    }
+
+    .swiss-action-pill {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      color: var(--text-primary);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, transform 0.1s ease;
+    }
+    .swiss-action-pill:hover {
+      background-color: var(--active-bg);
+      color: var(--active-fg);
+      border-color: var(--active-bg);
+    }
+    .swiss-action-pill:active {
+      transform: scale(0.98);
+    }
+
+    /* Minimalist Range Slider */
+    input[type="range"].swiss-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      background: var(--border-color);
+      border-radius: 0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].swiss-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 14px;
+      background: var(--text-primary);
+      border: 1px solid var(--text-primary);
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    /* Engraved / Stamped Museum Specimen Labels */
+    .museum-tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background-color: var(--tag-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      white-space: nowrap;
+      z-index: 5;
+      transition: opacity 0.15s ease;
+    }
+
+    .museum-tag.tag-cell {
+      border-color: var(--text-primary);
+      font-weight: 600;
+      font-size: 9px;
+      z-index: 8;
+    }
+
+    .museum-tag.tag-peg {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8.5px;
+      opacity: 0.92;
+      z-index: 6;
+    }
+
+    .museum-tag.tag-feature {
+      font-size: 9px;
+      border-style: dashed;
+      z-index: 7;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+    .resize-handle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      right: 2px;
+      bottom: 2px;
+      cursor: nwse-resize;
+      touch-action: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 1px;
+      font-size: 9px;
+      line-height: 1;
+      color: var(--text-muted);
+      z-index: 12;
+    }
+    .resize-handle:hover {
+      color: var(--text-primary);
+    }
+    .is-dragging {
+      z-index: 45 !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+    }
+
+    .swiss-divider {
+      border-color: var(--border-muted);
+    }
+    .text-swiss-sec {
+      color: var(--text-secondary);
+    }
+    .text-swiss-muted {
+      color: var(--text-muted);
+    }
+    .bg-swiss-subtle {
+      background-color: var(--bg-subtle);
+    }
+
+    .swiss-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .swiss-scroll::-webkit-scrollbar-track {
+      background: var(--bg-canvas);
+    }
+    .swiss-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 2px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .demo-live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #B84A39;
+      animation: pulseDot 1.3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Exhibit Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Projected Museum Labels Layer -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Floating Compact Restore Dock (Shown when panels are hidden) -->
+  <div id="restore-dock" class="fixed top-4 left-4 z-40 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+    <button onclick="restoreAllPanels()" id="btn-restore-all" class="hidden swiss-btn shadow-sm font-semibold">
+      <span>⊞ Show All Panels</span>
+    </button>
+    <button onclick="toggleLeftDrawer(true)" id="restore-left" class="hidden swiss-btn shadow-sm">
+      <span>+ Cell Panel</span>
+    </button>
+    <button onclick="toggleDrawer(true)" id="restore-right" class="hidden swiss-btn shadow-sm">
+      <span>+ GRN Panel</span>
+    </button>
+    <button onclick="toggleDemoVisibility(true)" id="restore-demo" class="hidden swiss-btn shadow-sm">
+      <span>+ Ch. 2 Guide</span>
+    </button>
+    <button onclick="toggleBottomBar(true)" id="restore-bottom" class="hidden swiss-btn shadow-sm">
+      <span>+ Control Bar</span>
+    </button>
+  </div>
+
+  <!-- Chapter 2 Interactive Demonstration Callout Card (Draggable & Hideable) -->
+  <div id="demo-callout" class="hidden fixed z-30 swiss-panel shadow-sm flex flex-col overflow-hidden" style="top: 16px; left: calc(50vw - 245px); width: 490px; height: 280px; min-width: 310px; min-height: 165px;">
+    <div id="demo-drag-handle" class="drag-handle flex items-center justify-between gap-2 border-b swiss-divider px-3.5 py-2 bg-swiss-subtle rounded-t-[3px] shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="font-mono-swiss text-[11px] text-swiss-muted" title="Drag to move panel">⠿</span>
+        <span class="demo-live-dot"></span>
+        <span id="demo-step-badge" class="font-mono-swiss text-[10px] uppercase tracking-wider font-semibold">
+          Chapter 2 Guide • Step 1 / 6
+        </span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="prevDemoStep()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Previous Chapter 2 Step">Prev</button>
+        <button onclick="togglePauseDemo()" id="btn-demo-pause" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Pause or Resume Auto-Advance">Pause</button>
+        <button onclick="nextDemoStep()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Next Chapter 2 Step">Next</button>
+        <button onclick="toggleDemoVisibility(false)" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Hide Card (Keep Demo Running)">Hide</button>
+        <button onclick="stopLiveDemo()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Stop Chapter 2 Walkthrough">Stop</button>
+      </div>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto swiss-scroll flex-1 flex flex-col justify-between">
+      <div>
+        <!-- Step Title & Focus -->
+        <div id="demo-callout-title" class="text-[13px] font-semibold tracking-tight"></div>
+        <div id="demo-callout-focus" class="font-mono-swiss text-[9.5px] uppercase tracking-wider text-swiss-muted mt-0.5 mb-2"></div>
+
+        <!-- Structured Chapter 2 Explanation -->
+        <p id="demo-callout-body" class="text-[11.5px] leading-relaxed text-swiss-sec"></p>
+
+        <!-- Key Formula / Concept Takeaway Strip -->
+        <div id="demo-callout-note" class="mt-2 px-2.5 py-1.5 rounded-[3px] bg-swiss-subtle border swiss-divider font-mono-swiss text-[10px] text-swiss-sec"></div>
+      </div>
+
+      <div>
+        <!-- Interactive "Try It Now" Experiment Buttons inside the Step -->
+        <div class="mt-2.5 pt-2 border-t swiss-divider flex flex-wrap items-center justify-between gap-1.5">
+          <span class="font-mono-swiss text-[9.5px] uppercase tracking-wider text-swiss-muted font-semibold">
+            Run Experiment:
+          </span>
+          <div id="demo-callout-actions" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <!-- Step Selector Pills + Progress Bar -->
+        <div class="mt-2.5 flex items-center gap-1">
+          <button onclick="jumpToDemoStep(0)" id="step-pill-0" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 1: Epigenetic Potential"></button>
+          <button onclick="jumpToDemoStep(1)" id="step-pill-1" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 2: Chreodes & Canalization"></button>
+          <button onclick="jumpToDemoStep(2)" id="step-pill-2" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 3: Competence & Ridges"></button>
+          <button onclick="jumpToDemoStep(3)" id="step-pill-3" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 4: Underside Gene Pegs"></button>
+          <button onclick="jumpToDemoStep(4)" id="step-pill-4" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 5: Mitosis & Topologies"></button>
+          <button onclick="jumpToDemoStep(5)" id="step-pill-5" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 6: OSKM Reprogramming"></button>
+        </div>
+        <div class="mt-1 h-0.5 w-full bg-swiss-subtle overflow-hidden rounded-[2px]">
+          <div id="demo-progress-bar" class="h-full transition-all duration-200" style="width: 16%; background-color: var(--text-primary);"></div>
+        </div>
+      </div>
+    </div>
+    <div id="demo-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize guide">◿</div>
+  </div>
+      <div class="flex items-center gap-1">
+        <button onclick="prevDemoStep()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Previous Chapter 2 Step">Prev</button>
+        <button onclick="togglePauseDemo()" id="btn-demo-pause" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Pause or Resume Auto-Advance">Pause</button>
+        <button onclick="nextDemoStep()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Next Chapter 2 Step">Next</button>
+        <button onclick="toggleDemoVisibility(false)" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Hide Card (Keep Demo Running)">Hide</button>
+        <button onclick="stopLiveDemo()" class="swiss-btn-subtle px-2 py-0.5 text-[10px]" title="Stop Chapter 2 Walkthrough">Stop</button>
+      </div>
+    </div>
+
+    <div class="p-3.5">
+      <!-- Step Title & Focus -->
+      <div id="demo-callout-title" class="text-[13px] font-semibold tracking-tight"></div>
+      <div id="demo-callout-focus" class="font-mono-swiss text-[9.5px] uppercase tracking-wider text-swiss-muted mt-0.5 mb-2"></div>
+
+      <!-- Structured Chapter 2 Explanation -->
+      <p id="demo-callout-body" class="text-[11.5px] leading-relaxed text-swiss-sec"></p>
+
+      <!-- Key Formula / Concept Takeaway Strip -->
+      <div id="demo-callout-note" class="mt-2 px-2.5 py-1.5 rounded-[3px] bg-swiss-subtle border swiss-divider font-mono-swiss text-[10px] text-swiss-sec"></div>
+
+      <!-- Interactive "Try It Now" Experiment Buttons inside the Step -->
+      <div class="mt-2.5 pt-2 border-t swiss-divider flex flex-wrap items-center justify-between gap-1.5">
+        <span class="font-mono-swiss text-[9.5px] uppercase tracking-wider text-swiss-muted font-semibold">
+          Run Experiment:
+        </span>
+        <div id="demo-callout-actions" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
+      <!-- Step Selector Pills + Progress Bar -->
+      <div class="mt-2.5 flex items-center gap-1">
+        <button onclick="jumpToDemoStep(0)" id="step-pill-0" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 1: Epigenetic Potential"></button>
+        <button onclick="jumpToDemoStep(1)" id="step-pill-1" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 2: Chreodes & Canalization"></button>
+        <button onclick="jumpToDemoStep(2)" id="step-pill-2" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 3: Competence & Ridges"></button>
+        <button onclick="jumpToDemoStep(3)" id="step-pill-3" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 4: Underside Gene Pegs"></button>
+        <button onclick="jumpToDemoStep(4)" id="step-pill-4" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 5: Mitosis & Topologies"></button>
+        <button onclick="jumpToDemoStep(5)" id="step-pill-5" class="flex-1 h-1.5 rounded-[1px] bg-swiss-subtle transition-all" title="Step 6: OSKM Reprogramming"></button>
+      </div>
+      <div class="mt-1 h-0.5 w-full bg-swiss-subtle overflow-hidden rounded-[2px]">
+        <div id="demo-progress-bar" class="h-full transition-all duration-200" style="width: 16%; background-color: var(--text-primary);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEFT SIDEBAR: Cell Controller, Live Telemetry & Waddington (1957) Chapter 2 Guide (Draggable & Hideable) -->
+  <aside id="left-drawer" class="fixed z-20 swiss-panel flex flex-col overflow-hidden" style="top: 16px; left: 16px; height: calc(100vh - 84px); width: 336px; max-width: calc(92vw);">
+    <!-- Exhibit Header (Drag Handle) -->
+    <div id="left-drag-handle" class="drag-handle px-3.5 py-2.5 border-b swiss-divider bg-swiss-subtle">
+      <div class="flex items-center justify-between gap-2 border-b swiss-divider pb-1 mb-1">
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono-swiss text-[11px] text-swiss-muted" title="Drag to move panel">⠿</span>
+          <span class="font-mono-swiss text-[9.5px] uppercase tracking-widest text-swiss-muted">
+            The Strategy of the Genes • Ch. 2
+          </span>
+        </div>
+        <button onclick="toggleTheme()" id="btn-theme-top" class="swiss-btn px-2 py-0.5 text-[10px]" title="Switch Light Museum / Dark Gallery Theme">
+          <svg id="icon-theme" class="w-3 h-3 stroke-current" fill="none" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+          <span id="label-theme">Dark Mode</span>
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-[14px] font-semibold tracking-tight">
+          The Epigenetic Landscape
+        </h1>
+        <button onclick="toggleLeftDrawer(false)" class="swiss-btn-subtle px-1.5 py-0.5 text-[10px]" title="Hide Left Panel">
+          Hide
+        </button>
+      </div>
+      <p class="text-[10.5px] leading-snug text-swiss-sec mt-0.5">
+        Drag any panel header to reposition. Click surface to drop a cell or click a sphere to track.
+      </p>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto swiss-scroll flex flex-col gap-3.5 flex-1">
+      <!-- 1. Interactive Book Guide: Strategy of the Genes (1957) — Chapter 2 -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            1. Chapter 2 Interactive Concepts
+          </span>
+          <button onclick="startLiveDemo()" class="swiss-action-pill text-[9.5px]">
+            ▶ Full 6-Step Tour
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="runGuidedLesson('canalization')" id="lesson-canalization" class="swiss-btn-subtle text-left py-1.5 px-2 text-[10px]">
+            <div class="font-semibold">I. Chreodes &amp; Flow</div>
+            <div class="text-[9px] text-swiss-muted">Homeorhesis in valleys</div>
+          </button>
+          <button onclick="runGuidedLesson('competence')" id="lesson-competence" class="swiss-btn-subtle text-left py-1.5 px-2 text-[10px]">
+            <div class="font-semibold">II. Competence</div>
+            <div class="text-[9px] text-swiss-muted">Bifurcation saddle fork</div>
+          </button>
+          <button onclick="runGuidedLesson('assimilation')" id="lesson-assimilation" class="swiss-btn-subtle text-left py-1.5 px-2 text-[10px]">
+            <div class="font-semibold">III. Gene Pegs (Fig. 5)</div>
+            <div class="text-[9px] text-swiss-muted">Epistatic guy-wire pull</div>
+          </button>
+          <button onclick="runGuidedLesson('reprogramming')" id="lesson-reprogramming" class="swiss-btn-subtle text-left py-1.5 px-2 text-[10px]">
+            <div class="font-semibold">IV. Reprogramming</div>
+            <div class="text-[9px] text-swiss-muted">OSKM uphill reversal</div>
+          </button>
+        </div>
+        <div id="lesson-box" class="bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider text-[10.5px] leading-relaxed text-swiss-sec">
+          <strong class="text-[var(--text-primary)]">Chapter 2 — Developmental Pathways:</strong> Waddington models embryonic differentiation as a ball rolling down a contoured potential surface $V(x,z)$. Select any concept above or start the <strong>Chapter 2 Demo</strong> to test each principle live.
+        </div>
+      </div>
+
+      <!-- 2. Dedicated Cell / Ball Controller -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            2. Cell / Ball Controller
+          </span>
+          <div class="flex items-center gap-1">
+            <button onclick="cycleSelectedCell(-1)" class="swiss-btn-subtle px-1.5 py-0.5 text-[10px]" title="Previous Cell">◀</button>
+            <span id="selected-cell-badge" class="font-mono-swiss text-[10px] px-1.5 py-0.5 rounded-[2px] bg-swiss-subtle border swiss-divider">
+              Cell #1
+            </span>
+            <button onclick="cycleSelectedCell(1)" class="swiss-btn-subtle px-1.5 py-0.5 text-[10px]" title="Next Cell">▶</button>
+          </div>
+        </div>
+
+        <!-- Live Selected Cell Telemetry Box -->
+        <div id="specimen-box" class="bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider">
+          <div id="specimen-title" class="text-[11px] font-semibold">
+            Cell #1 • Pluripotent Summit
+          </div>
+          <p id="specimen-detail" class="text-[10px] text-swiss-sec leading-relaxed mt-0.5 font-mono-swiss">
+            Pos: (0.0, -12.4) | V: 3.40 | v: 0.00
+          </p>
+          <p id="specimen-probs" class="text-[10px] text-swiss-muted leading-relaxed mt-0.5 font-mono-swiss">
+            Canalization: High | Hard-Body Active
+          </p>
+        </div>
+
+        <!-- Directional Steering Pad (WASD / Arrows) -->
+        <div class="grid grid-cols-3 gap-1 items-center">
+          <button onclick="nudgeSelectedCell(-1.6, 0)" class="swiss-btn justify-center py-1.5 text-[10.5px]" title="Steer Left (A / Left Arrow)">
+            ← Left
+          </button>
+          <div class="flex flex-col gap-1">
+            <button onclick="nudgeSelectedCell(0, -1.8)" class="swiss-btn justify-center py-1 text-[10.5px]" title="Push Uphill (W / Up Arrow)">
+              ↑ Uphill
+            </button>
+            <button onclick="nudgeSelectedCell(0, 1.8)" class="swiss-btn justify-center py-1 text-[10.5px]" title="Push Downhill (S / Down Arrow)">
+              ↓ Downhill
+            </button>
+          </div>
+          <button onclick="nudgeSelectedCell(1.6, 0)" class="swiss-btn justify-center py-1.5 text-[10.5px]" title="Steer Right (D / Right Arrow)">
+            Right →
+          </button>
+        </div>
+
+        <!-- Cell Actions: Mitosis, Ridge Hop, Pin/Freeze, Follow Cam -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="divideSelectedCell()" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="1.6" viewBox="0 0 24 24">
+              <circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/>
+            </svg>
+            <span>Divide (Mitosis)</span>
+          </button>
+          <button onclick="nudgeAcrossRidge()" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 17c4-8 12-8 16 0M15 7l5 3-3 5"/>
+            </svg>
+            <span>Jump Ridge</span>
+          </button>
+          <button onclick="togglePinSelectedCell()" id="btn-pin-cell" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m-4-4h8M9 21h6"/>
+            </svg>
+            <span id="label-pin-cell">Pin / Freeze</span>
+          </button>
+          <button onclick="toggleFollowCell()" id="btn-follow-cell" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            <svg class="w-3 h-3 stroke-current" fill="none" stroke-width="1.6" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3"/><path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+            </svg>
+            <span id="label-follow-cell">Follow Cell: Off</span>
+          </button>
+        </div>
+
+        <!-- Cell Radius Slider -->
+        <div>
+          <div class="flex justify-between text-[10.5px] mb-1">
+            <span class="font-medium">Cell Diameter / Collision Radius</span>
+            <span id="readout-radius" class="font-mono-swiss text-swiss-sec">0.38</span>
+          </div>
+          <input type="range" id="slider-radius" class="swiss-slider" min="0.24" max="0.62" step="0.02" value="0.38" oninput="setCellRadius(this.value)">
+        </div>
+      </div>
+
+      <!-- 3. Population Fate Distribution -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            3. Lineage Fate Telemetry (<span id="readout-count">3</span> Cells)
+          </span>
+          <div class="flex gap-1">
+            <button onclick="clearTrails()" class="swiss-btn-subtle text-[9.5px] py-0.5 px-1.5">Clear Trails</button>
+            <button onclick="clearAllCells()" class="swiss-btn-subtle text-[9.5px] py-0.5 px-1.5">Clear All</button>
+          </div>
+        </div>
+
+        <div id="telemetry-bars" class="grid grid-cols-1 gap-1 text-[10.5px] font-mono-swiss bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider">
+          <div class="flex justify-between"><span id="fate-label-0">Pluripotent Summit</span><span id="stat-0">100%</span></div>
+          <div class="flex justify-between"><span id="fate-label-1">Nerve (Ectoderm)</span><span id="stat-1">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-2">Muscle (Mesoderm)</span><span id="stat-2">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-3">Liver (Endoderm)</span><span id="stat-3">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-4">Blood (Hematopoietic)</span><span id="stat-4">0%</span></div>
+        </div>
+      </div>
+
+      <!-- On-Canvas Elevation Scale Legend (Visible when Crests & Troughs Mode is active) -->
+      <div id="relief-legend" class="hidden border-t swiss-divider pt-3">
+        <div class="flex items-center justify-between mb-1">
+          <span class="font-mono-swiss text-[10px] uppercase tracking-wider text-swiss-muted">
+            Topographic Relief Scale
+          </span>
+          <span class="font-mono-swiss text-[9.5px] text-swiss-muted">V(x,z)</span>
+        </div>
+        <div class="h-2.5 w-full rounded-[2px] border swiss-divider" style="background: linear-gradient(90deg, #2B6CB0 0%, #4A90A4 28%, #E6E4DC 52%, #D49B54 76%, #B84A39 100%);"></div>
+        <div class="flex justify-between text-[10px] font-medium mt-1">
+          <span class="text-[#2B6CB0]">Trough (Chreode)</span>
+          <span class="text-swiss-muted">Slope</span>
+          <span class="text-[#B84A39]">Crest (Barrier)</span>
+        </div>
+      </div>
+    </div>
+    <div id="left-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize cell panel">◿</div>
+  </aside>
+  <!-- RIGHT SIDEBAR: Theoretical Models, Gene Regulatory Network Pegs & Physics (Draggable & Hideable) -->
+  <aside id="inspector-drawer" class="fixed z-20 swiss-panel flex flex-col overflow-hidden" style="top: 16px; right: 16px; height: calc(100vh - 84px); width: 332px; max-width: calc(92vw);">
+    <div id="right-drag-handle" class="drag-handle flex items-center justify-between px-3.5 py-2.5 border-b swiss-divider bg-swiss-subtle">
+      <div class="flex items-center gap-2">
+        <span class="font-mono-swiss text-[11px] text-swiss-muted" title="Drag to move panel">⠿</span>
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+          <circle cx="9" cy="6" r="2" fill="currentColor"/>
+          <circle cx="15" cy="12" r="2" fill="currentColor"/>
+          <circle cx="11" cy="18" r="2" fill="currentColor"/>
+        </svg>
+        <span class="text-[11px] font-semibold uppercase tracking-wider">
+          Landscape &amp; Gene Network
+        </span>
+      </div>
+      <button onclick="toggleDrawer(false)" class="swiss-btn-subtle px-1.5 py-0.5 text-[10px]" title="Hide Right Panel">
+        Hide
+      </button>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto swiss-scroll flex flex-col gap-3.5 flex-1">
+      <!-- Landscape & Theoretical Models Selector -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            Landscape Architecture
+          </span>
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button onclick="switchLandscapeModel('classic')" id="drawer-model-classic" class="swiss-btn justify-between py-1.5 px-2.5 text-[11px] is-active">
+            <span>A. Waddington 1957 (Fig. 4 &amp; 5)</span>
+            <span class="font-mono-swiss text-[9.5px] opacity-75">Authentic GRN</span>
+          </button>
+          <button onclick="switchLandscapeModel('niche')" id="drawer-model-niche" class="swiss-btn justify-between py-1.5 px-2.5 text-[11px]">
+            <span>B. Asymmetric Stem Niche</span>
+            <span class="font-mono-swiss text-[9.5px] opacity-75">Self-Renewal</span>
+          </button>
+          <button onclick="switchLandscapeModel('pitchfork')" id="drawer-model-pitchfork" class="swiss-btn justify-between py-1.5 px-2.5 text-[11px]">
+            <span>C. Bistable Pitchfork (Ferrell)</span>
+            <span class="font-mono-swiss text-[9.5px] opacity-75">V = ax⁴ - b(z)x²</span>
+          </button>
+          <button onclick="switchLandscapeModel('crater')" id="drawer-model-crater" class="swiss-btn justify-between py-1.5 px-2.5 text-[11px]">
+            <span>D. Reprogramming Crater</span>
+            <span class="font-mono-swiss text-[9.5px] opacity-75">Yamanaka Caldera</span>
+          </button>
+        </div>
+        <p id="model-description" class="text-[10px] text-swiss-sec mt-1.5 leading-snug bg-swiss-subtle p-2 rounded-[3px] border swiss-divider">
+          Authentic 1957 bifurcating chreodes channeling pluripotent cells into Nerve, Muscle, Liver, and Blood fates, tensioned by cross-linked underside gene pegs.
+        </p>
+      </div>
+
+      <!-- Camera Viewpoints & X-Ray -->
+      <div class="border-t swiss-divider pt-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            Camera &amp; Structural X-Ray
+          </span>
+          <button onclick="toggleXRay()" id="btn-xray" class="swiss-btn-subtle text-[10px] py-0.5 px-2">
+            X-Ray Surface: Off
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="setCameraView('oblique')" id="view-oblique" class="swiss-btn justify-center py-1.5 text-[10.5px] is-active">
+            Oblique Exhibit
+          </button>
+          <button onclick="setCameraView('top')" id="view-top" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            Top Overview
+          </button>
+          <button onclick="setCameraView('underside')" id="view-underside" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            Underside GRN (Fig. 5)
+          </button>
+          <button onclick="setCameraView('bifurcation')" id="view-bifurcation" class="swiss-btn justify-center py-1.5 text-[10.5px]">
+            Valley Close-Up
+          </button>
+        </div>
+      </div>
+
+      <!-- Experimental Perturbation Presets -->
+      <div class="border-t swiss-divider pt-3">
+        <div class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold mb-1.5">
+          Genetic Perturbation Presets
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="applyPreset('wt')" id="preset-wt" class="swiss-btn-subtle text-left is-active">
+            Wild-Type (Normal)
+          </button>
+          <button onclick="applyPreset('prc2_ko')" id="preset-prc2_ko" class="swiss-btn-subtle text-left">
+            PRC2 KO (Flat Crests)
+          </button>
+          <button onclick="applyPreset('pax6_oe')" id="preset-pax6_oe" class="swiss-btn-subtle text-left">
+            PAX6 Overexpression
+          </button>
+          <button onclick="applyPreset('plasticity')" id="preset-plasticity" class="swiss-btn-subtle text-left">
+            High Lineage Noise
+          </button>
+        </div>
+      </div>
+
+      <!-- Gene Regulatory Network (6 Anchored Pegs & Cross-Linked Guy-Wires) -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+            Underside Gene Pegs (Fig. 5)
+          </span>
+          <button onclick="applyPreset('wt')" class="swiss-btn-subtle text-[10px] py-0.5 px-1.5">
+            Reset 1.0×
+          </button>
+        </div>
+        <div id="gene-sliders-list" class="flex flex-col gap-2"></div>
+      </div>
+
+      <!-- Developmental Dynamics & Physics -->
+      <div class="border-t swiss-divider pt-3 flex flex-col gap-2.5">
+        <div class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">
+          Developmental Dynamics
+        </div>
+        <div>
+          <div class="flex justify-between text-[10.5px] mb-1">
+            <span class="font-medium">Transcriptional Noise (σ)</span>
+            <span id="readout-noise" class="font-mono-swiss text-swiss-sec">0.22</span>
+          </div>
+          <input type="range" id="slider-noise" class="swiss-slider" min="0" max="1.2" step="0.02" value="0.22" oninput="setNoise(this.value)">
+        </div>
+        <div>
+          <div class="flex justify-between text-[10.5px] mb-1">
+            <span class="font-medium">Developmental Viscosity</span>
+            <span id="readout-viscosity" class="font-mono-swiss text-swiss-sec">0.945</span>
+          </div>
+          <input type="range" id="slider-viscosity" class="swiss-slider" min="0.86" max="0.99" step="0.005" value="0.945" oninput="setViscosity(this.value)">
+        </div>
+        <div>
+          <div class="flex justify-between text-[10.5px] mb-1">
+            <span class="font-medium">Differentiation Gravity</span>
+            <span id="readout-gravity" class="font-mono-swiss text-swiss-sec">1.00×</span>
+          </div>
+          <input type="range" id="slider-gravity" class="swiss-slider" min="0.3" max="2.0" step="0.05" value="1.0" oninput="setGravity(this.value)">
+        </div>
+      </div>
+    </div>
+    <div id="right-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize GRN panel">◿</div>
+  </aside>
+
+  <!-- Minimal Status / Toast Notice -->
+  <div id="swiss-notice" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-30 swiss-panel px-3.5 py-2 text-[11px] font-medium">
+    <span id="swiss-notice-text"></span>
+  </div>
+
+  <!-- Primary Control Bar (Draggable & Hideable) -->
+  <nav id="bottom-control-bar" class="fixed z-20 max-w-[calc(100vw-1.5rem)]" style="bottom: 16px; left: calc(50vw - 440px);">
+    <div class="swiss-panel px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+      <!-- Drag Grip -->
+      <div id="bottom-drag-handle" class="drag-handle px-1.5 py-1 text-swiss-muted font-mono-swiss text-[12px] border-r swiss-divider" title="Drag to move control bar">
+        ⠿
+      </div>
+
+      <!-- Left Panel Toggle -->
+      <button onclick="toggleLeftDrawer()" id="btn-left-drawer" class="swiss-btn whitespace-nowrap is-active">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+        </svg>
+        <span>Cell Panel</span>
+      </button>
+
+      <!-- Reset Ball -->
+      <button onclick="resetBall()" class="swiss-btn whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span>Reset Ball</span>
+      </button>
+
+      <!-- Release Batch (12 Cells) -->
+      <button onclick="releaseBatch()" class="swiss-btn whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/>
+          <circle cx="12" cy="14" r="2.2"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="18" r="2.2"/>
+        </svg>
+        <span>Cohort (12)</span>
+      </button>
+
+      <!-- Crests & Troughs Relief Map Toggle -->
+      <button onclick="toggleCrestsAndTroughs()" id="btn-relief" class="swiss-btn whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l5-7 4 5 4-8 5 10"/>
+        </svg>
+        <span>Crests &amp; Troughs</span>
+      </button>
+
+      <!-- Toggle Underside Wires -->
+      <button onclick="toggleUndersideWires()" id="btn-wires" class="swiss-btn whitespace-nowrap is-active">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M5 19L19 5M5 5l14 14M12 4v16"/>
+        </svg>
+        <span>Underside Wires</span>
+      </button>
+
+      <!-- Toggle Moving & Structural Part Labels -->
+      <button onclick="togglePartLabels()" id="btn-part-labels" class="swiss-btn whitespace-nowrap is-active">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+        </svg>
+        <span>Part Labels</span>
+      </button>
+
+      <!-- OSKM Reprogramming Pulse -->
+      <button onclick="triggerOSKMPulse()" id="btn-oskm" class="swiss-btn whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-5 5m5-5l5 5"/>
+        </svg>
+        <span>OSKM Reprogram</span>
+      </button>
+
+      <!-- Start / Stop Chapter 2 Interactive Demonstration -->
+      <button onclick="toggleLiveDemo()" id="btn-live-demo" class="swiss-btn whitespace-nowrap">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <polygon points="6,4 20,12 6,20" fill="currentColor" stroke="none"/>
+        </svg>
+        <span id="label-live-demo">Chapter 2 Demo</span>
+      </button>
+
+      <!-- Right Controls Drawer Toggle -->
+      <button onclick="toggleDrawer()" id="btn-drawer" class="swiss-btn whitespace-nowrap is-active">
+        <svg class="w-3.5 h-3.5 stroke-current" fill="none" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <span>GRN Panel</span>
+      </button>
+
+      <!-- Hide Bottom Bar -->
+      <button onclick="toggleBottomBar(false)" class="swiss-btn-subtle px-2 py-1 text-[10px] whitespace-nowrap" title="Hide Control Bar">
+        Hide
+      </button>
+    </div>
+    <div id="bottom-resize-handle" class="resize-handle font-mono-swiss" title="Drag corner to resize control bar">◿</div>
+  </nav>
+
+  <script>
+    /**
+     * ============================================================================
+     * WADDINGTON'S EPIGENETIC LANDSCAPE — CHAPTER 2 INTERACTIVE EXHIBIT (1957)
+     * ============================================================================
+     */
+
+    const EXHIBIT_STATE = {
+      theme: 'light',          // 'light' | 'dark'
+      model: 'classic',        // 'classic' | 'niche' | 'pitchfork' | 'crater'
+      reliefMode: false,       // true = Crests & Troughs hypsometric relief
+      xraySurface: false,      // true = semi-transparent plaster to see pegs from above
+      showWires: true,
+      showLabels: true,        // true = real-time 3D labels on moving cells, pegs & terrain
+      followCell: false,       // true = camera smoothly tracks selected cell
+      noise: 0.22,
+      damping: 0.945,
+      gravityScale: 1.0,
+      ballRadius: 0.38,
+      oskmPulseTimer: 0,
+      nicheBudTimer: 0,
+      trackedCellId: null,
+      hoveredCellId: null,
+      cameraTween: null,
+      demoActive: false,
+      demoPaused: false,
+      demoHidden: false,
+      demoStepIndex: 0,
+      demoStepElapsed: 0
+    };
+
+    /**
+     * Interactive Chapter 2 Demonstration Steps based on C. H. Waddington's
+     * "The Strategy of the Genes" (1957), Chapter 2: Developmental Pathways.
+     */
+    const LIVE_DEMO_STEPS = [
+      {
+        label: '1. Epigenetic Potential & Downhill Flow (Ch. 2)',
+        focus: 'Upper Plaster Surface V(x,z) • Pluripotent Summit → Terminal Fates',
+        duration: 11.5,
+        note: 'Dynamics: F = -∇V(x,z)·g + noise(σ) — cells descend from high potential toward specialized valleys.',
+        actions: [
+          {
+            text: 'Drop Cell at Summit',
+            fn: () => {
+              const c = spawnCellAt((Math.random() - 0.5) * 1.4, -11.5);
+              selectTrackedCell(c.id);
+              showNotice(`Dropped Cell #${c.id} onto pluripotent summit`);
+            }
+          },
+          {
+            text: 'Release Cohort (12)',
+            fn: () => releaseBatch()
+          }
+        ],
+        setup: () => {
+          if (EXHIBIT_STATE.xraySurface) toggleXRay();
+          if (EXHIBIT_STATE.reliefMode) toggleCrestsAndTroughs();
+          switchLandscapeModel('classic', true);
+          applyPreset('wt', true);
+          setCameraView('oblique');
+          clearAllCells();
+          const c1 = spawnCellAt(-0.45, -11.5, 0);
+          const c2 = spawnCellAt(0.45, -11.5, 1);
+          selectTrackedCell(c1.id);
+        },
+        body: 'In Chapter 2 of The Strategy of the Genes, Waddington pictures embryonic differentiation as a sphere rolling down a contoured surface V(x,z). Gravity and developmental viscosity pull uncommitted cells along the negative gradient (-∇V) toward lower-potential terminal valleys.'
+      },
+      {
+        label: '2. Chreodes, Canalization & Homeorhesis (Ch. 2)',
+        focus: 'Steep Valley Walls • Buffered Trajectory Restoration & Hard-Sphere Packing',
+        duration: 12.0,
+        note: 'Homeorhesis: stabilization of a moving developmental pathway (chreode), not a static point.',
+        actions: [
+          {
+            text: 'Perturb Cell Sideways',
+            fn: () => {
+              nudgeSelectedCell(2.2, 0.2);
+              showNotice('Applied lateral disturbance — watch valley walls restore the chreode');
+            }
+          },
+          {
+            text: 'Raise Noise (σ = 0.78)',
+            fn: () => {
+              const sl = document.getElementById('slider-noise');
+              if (sl) sl.value = 0.78;
+              setNoise(0.78);
+              showNotice('Transcriptional noise raised to σ = 0.78');
+            }
+          }
+        ],
+        setup: () => {
+          if (EXHIBIT_STATE.xraySurface) toggleXRay();
+          switchLandscapeModel('classic', true);
+          setCameraView('bifurcation');
+          applyPreset('wt', true);
+          const sl = document.getElementById('slider-noise');
+          if (sl) sl.value = 0.30;
+          setNoise(0.30);
+          clearAllCells();
+          addCells(12);
+          if (cellSpheres.length > 0) selectTrackedCell(cellSpheres[0].id);
+        },
+        body: 'Waddington coined "chreode" for a canalized developmental pathway and "homeorhesis" for its self-stabilizing flow. Even when transcriptional noise or lateral pushes nudge a cell up a valley wall, steep slopes guide it back onto its normal course—while non-merging hard-sphere collisions pack cells side-by-side.'
+      },
+      {
+        label: '3. Competence, Saddle Points & Barrier Ridges (Ch. 2)',
+        focus: 'Crests & Troughs Relief • Blue Chreode Troughs vs. Red Barrier Crests',
+        duration: 12.0,
+        note: 'Competence Window: near a saddle point, small inductive cues switch lineage commitment.',
+        actions: [
+          {
+            text: 'Nudge Left (←)',
+            fn: () => nudgeSelectedCell(-2.0, 0.3)
+          },
+          {
+            text: 'Nudge Right (→)',
+            fn: () => nudgeSelectedCell(2.0, 0.3)
+          },
+          {
+            text: 'Flatten Ridges (PRC2 KO)',
+            fn: () => applyPreset('prc2_ko')
+          }
+        ],
+        setup: () => {
+          if (EXHIBIT_STATE.xraySurface) toggleXRay();
+          switchLandscapeModel('classic', true);
+          if (!EXHIBIT_STATE.reliefMode) toggleCrestsAndTroughs();
+          applyPreset('wt', true);
+          const sl = document.getElementById('slider-noise');
+          if (sl) sl.value = 0.14;
+          setNoise(0.14);
+          clearAllCells();
+          const c = spawnCellAt(0.02, -5.6, 2);
+          selectTrackedCell(c.id);
+          setCameraView('bifurcation');
+        },
+        body: 'Before a dividing ridge crest (dashed red), a cell is "competent" to enter multiple chreode troughs (blue). Small cues at this saddle point switch its fate, whereas high downstream barriers lock in commitment. Try nudging the highlighted cell left/right or flattening barriers with PRC2 KO.'
+      },
+      {
+        label: '4. The Underside Rigging: Gene Pegs & Epistasis (Fig. 5)',
+        focus: 'X-Ray Surface + Underside GRN • Guy-Wires Shaping Upper Topography',
+        duration: 12.5,
+        note: 'Figure 5 Synthesis: genes pull via cross-linked guy-wires, coupling multiple valleys (epistasis).',
+        actions: [
+          {
+            text: 'Pull PAX6 (Neural Fate)',
+            fn: () => applyPreset('pax6_oe')
+          },
+          {
+            text: 'Pull GATA1 (Blood Fate)',
+            fn: () => {
+              updateGeneTension(4, 1.9);
+              const s = document.getElementById('gene-slider-gata1');
+              if (s) s.value = 1.9;
+              showNotice('Increased GATA1 guy-wire tension');
+            }
+          },
+          {
+            text: 'Reset Wild-Type',
+            fn: () => applyPreset('wt')
+          }
+        ],
+        setup: () => {
+          if (EXHIBIT_STATE.reliefMode) toggleCrestsAndTroughs();
+          switchLandscapeModel('classic', true);
+          if (!EXHIBIT_STATE.xraySurface) toggleXRay();
+          if (!EXHIBIT_STATE.showWires) toggleUndersideWires();
+          applyPreset('pax6_oe', true);
+          setCameraView('underside');
+          clearAllCells();
+          addCells(12);
+          if (cellSpheres.length > 0) selectTrackedCell(cellSpheres[0].id);
+        },
+        body: 'In Chapter 2’s famous underside diagram (Fig. 5), valleys are not rigid molds—they are pulled down by guy-wires anchored to interacting gene loci (OCT4/SOX2, PAX6, MYOD1, SOX17, GATA1, PRC2). Cross-links represent epistasis: pulling PAX6 deepens the left ectoderm valley and shifts population fate ratios.'
+      },
+      {
+        label: '5. Mitosis, Ridge Hopping & Alternative Topographies',
+        focus: 'Clonal Division • Compare 1957 Classic, Stem Niche & Pitchfork Models',
+        duration: 12.0,
+        note: 'Explore how different potential topologies govern stem self-renewal and bistable splits.',
+        actions: [
+          {
+            text: 'Divide Cell (Mitosis)',
+            fn: () => divideSelectedCell()
+          },
+          {
+            text: 'Jump Barrier Ridge',
+            fn: () => nudgeAcrossRidge()
+          },
+          {
+            text: 'Try Pitchfork Model',
+            fn: () => switchLandscapeModel('pitchfork')
+          }
+        ],
+        setup: () => {
+          if (EXHIBIT_STATE.xraySurface) toggleXRay();
+          switchLandscapeModel('classic', true);
+          applyPreset('wt', true);
+          setCameraView('oblique');
+          clearAllCells();
+          const c = spawnCellAt(-3.2, 4.2, 1);
+          selectTrackedCell(c.id);
+          divideSelectedCell();
+        },
+        body: 'Cells divide via Mitosis into distinct, non-merging sister spheres that can be steered with WASD/Arrows or pushed across ridges. You can also switch Landscape Architectures in the right panel to compare the 1957 model with an Asymmetric Stem Niche, Bistable Pitchfork, or Reprogramming Crater.'
+      },
+      {
+        label: '6. Reversing the Slope: OSKM Reprogramming (Ch. 2 Extension)',
+        focus: 'Uphill Energy Drive • Dedifferentiation from Terminal Valleys to Summit',
+        duration: 12.5,
+        note: 'OSKM Pulse: overcomes epigenetic barriers to return committed cells to pluripotency.',
+        actions: [
+          {
+            text: 'Trigger OSKM Pulse',
+            fn: () => triggerOSKMPulse()
+          },
+          {
+            text: 'Try Crater Model',
+            fn: () => {
+              switchLandscapeModel('crater');
+              releaseBatch();
+            }
+          }
+        ],
+        setup: () => {
+          if (EXHIBIT_STATE.xraySurface) toggleXRay();
+          switchLandscapeModel('classic', true);
+          applyPreset('wt', true);
+          setCameraView('oblique');
+          clearAllCells();
+          [-9.6, -3.2, 3.2, 9.6].forEach((bx, idx) => {
+            const c = spawnCellAt(bx, 10.0, idx % 4);
+            if (idx === 0) selectTrackedCell(c.id);
+            spawnCellAt(bx + 0.55, 9.4, (idx + 1) % 4);
+          });
+          setTimeout(() => {
+            if (EXHIBIT_STATE.demoActive && EXHIBIT_STATE.demoStepIndex === 5) {
+              triggerOSKMPulse();
+            }
+          }, 950);
+        },
+        body: 'Normal development proceeds downhill toward lower potential energy. Triggering an OSKM Reprogramming pulse (Oct4, Sox2, Klf4, c-Myc) supplies the energy needed to drive committed cells back up the chreodes and over barriers toward the pluripotent summit.'
+      }
+    ];
+
+    let scene, camera, renderer, controls;
+    let ambientLight, hemiLight, keyLight, fillLight;
+    let terrainMesh, terrainGeometry, plasterMaterial;
+    let contourLinesGroup, crestTroughLinesGroup, riggingGroup, cellsGroup, basePlateMesh;
+    let selectionRingMesh;
+    let raycaster, pointerNDC;
+    let cellSpheres = [];
+    let nextCellId = 1;
+    let projectedTagElements = [];
+    let dynamicCellTagPool = [];
+    let noticeTimer = null;
+    let activeDragState = null;
+    let activeResizeState = null;
+
+    const SURFACE = {
+      width: 24,
+      depth: 28,
+      segX: 120,
+      segZ: 140,
+      basePlateY: -7.8
+    };
+
+    const GENE_PEGS = [
+      {
+        id: 'oct4',
+        code: 'OCT4 / SOX2',
+        role: 'Maintains pluripotent summit & canalizes early bifurcation',
+        x: 0.0,
+        z: -10.5,
+        tension: 1.0,
+        epistasis: [1, 5],
+        anchors: [
+          { x: 0.0, z: -10.5, pull: -0.95, radius: 3.4 }
+        ]
+      },
+      {
+        id: 'pax6',
+        code: 'PAX6',
+        role: 'Deepens left ectoderm chreode toward neural fate',
+        x: -7.2,
+        z: 5.5,
+        tension: 1.0,
+        epistasis: [2, 5],
+        anchors: [
+          { x: -7.2, z: 4.5, pull: -1.15, radius: 3.2 },
+          { x: -9.6, z: 9.5, pull: -1.25, radius: 2.8 }
+        ]
+      },
+      {
+        id: 'myod1',
+        code: 'MYOD1',
+        role: 'Pulls left-inner valley toward myogenic commitment',
+        x: -3.2,
+        z: 6.5,
+        tension: 1.0,
+        epistasis: [1, 3],
+        anchors: [
+          { x: -3.2, z: 5.5, pull: -1.15, radius: 3.0 },
+          { x: -3.2, z: 9.5, pull: -1.25, radius: 2.8 }
+        ]
+      },
+      {
+        id: 'sox17',
+        code: 'SOX17',
+        role: 'Shapes right-inner endoderm valley toward hepatic fate',
+        x: 3.2,
+        z: 6.5,
+        tension: 1.0,
+        epistasis: [2, 4],
+        anchors: [
+          { x: 3.2, z: 5.5, pull: -1.15, radius: 3.0 },
+          { x: 3.2, z: 9.5, pull: -1.25, radius: 2.8 }
+        ]
+      },
+      {
+        id: 'gata1',
+        code: 'GATA1',
+        role: 'Deepens right outer chreode toward hematopoietic fate',
+        x: 7.2,
+        z: 5.5,
+        tension: 1.0,
+        epistasis: [3, 5],
+        anchors: [
+          { x: 7.2, z: 4.5, pull: -1.15, radius: 3.2 },
+          { x: 9.6, z: 9.5, pull: -1.25, radius: 2.8 }
+        ]
+      },
+      {
+        id: 'prc2',
+        code: 'PRC2 / EZH2',
+        role: 'Raises epigenetic barrier ridges & locks terminal identity',
+        x: 0.0,
+        z: 2.0,
+        tension: 1.0,
+        epistasis: [0, 1, 4],
+        anchors: [
+          { x: 0.0, z: 1.0, pull: 1.15, radius: 2.6 },
+          { x: -6.4, z: 3.5, pull: 0.95, radius: 2.4 },
+          { x: 6.4, z: 3.5, pull: 0.95, radius: 2.4 }
+        ]
+      }
+    ];
+
+    const CLONE_LINEAGES = [
+      { name: 'Clone A • Brushed Brass', hex: '#7A5C38', roughness: 0.36, metalness: 0.78 },
+      { name: 'Clone B • Matte Terracotta', hex: '#9E4B38', roughness: 0.78, metalness: 0.06 },
+      { name: 'Clone C • Oxidized Bronze', hex: '#4A5D54', roughness: 0.44, metalness: 0.65 },
+      { name: 'Clone D • Dark Pewter', hex: '#484C54', roughness: 0.38, metalness: 0.75 }
+    ];
+
+    const LANDSCAPE_MODELS = {
+      classic: {
+        title: 'Waddington 1957 (Fig. 4 & 5)',
+        description: 'Authentic 1957 bifurcating chreodes channeling pluripotent cells into Nerve, Muscle, Liver, and Blood fates, tensioned by cross-linked underside gene pegs.',
+        summitLabel: 'Pluripotent Summit',
+        spawn: { x: 0.0, z: -11.5 },
+        fates: [
+          { name: 'Nerve (Ectoderm)', x: -9.6, z: 10.2 },
+          { name: 'Muscle (Mesoderm)', x: -3.2, z: 10.2 },
+          { name: 'Liver (Endoderm)', x: 3.2, z: 10.2 },
+          { name: 'Blood (Hematopoietic)', x: 9.6, z: 10.2 }
+        ]
+      },
+      niche: {
+        title: 'Asymmetric Stem Niche',
+        description: 'A protected stem-cell niche well near the upper-left crest periodically buds cells across an asymmetric threshold into Skin, Muscle, and Nerve valleys.',
+        summitLabel: 'Stem Niche Well',
+        spawn: { x: -4.2, z: -10.5 },
+        fates: [
+          { name: 'Skin (Epidermis)', x: -8.5, z: 10.0 },
+          { name: 'Muscle (Myocyte)', x: 0.0, z: 10.0 },
+          { name: 'Nerve (Neuron)', x: 8.5, z: 10.0 }
+        ]
+      },
+      pitchfork: {
+        title: 'Bistable Pitchfork (Ferrell)',
+        description: 'Supercritical pitchfork bifurcation V(x,z) = a·x⁴ - b(z)·x² showing how a single median path splits into two symmetric, canalized cell fates.',
+        summitLabel: 'Pre-Bifurcation Stem',
+        spawn: { x: 0.0, z: -11.2 },
+        fates: [
+          { name: 'Fate α (-x Basin)', x: -6.2, z: 10.2 },
+          { name: 'Fate β (+x Basin)', x: 6.2, z: 10.2 },
+          { name: 'Left Canal', x: -6.2, z: 3.0 },
+          { name: 'Right Canal', x: 6.2, z: 3.0 }
+        ]
+      },
+      crater: {
+        title: 'Reprogramming Crater',
+        description: 'Central pluripotency caldera encircled by a high epigenetic barrier ring and four radial terminal basins; OSKM pulses help cells climb back inward.',
+        summitLabel: 'Pluripotent Caldera',
+        spawn: { x: 0.0, z: 0.0 },
+        fates: [
+          { name: 'NW Terminal Basin', x: -8.6, z: -8.6 },
+          { name: 'NE Terminal Basin', x: 8.6, z: -8.6 },
+          { name: 'SW Terminal Basin', x: -8.6, z: 8.6 },
+          { name: 'SE Terminal Basin', x: 8.6, z: 8.6 }
+        ]
+      }
+    };
+
+    const CAMERA_VIEWS = {
+      oblique: { pos: new THREE.Vector3(0, 14.5, 25.5), target: new THREE.Vector3(0, -1.8, 0.5) },
+      top: { pos: new THREE.Vector3(0, 29.0, 2.2), target: new THREE.Vector3(0, -1.5, 0) },
+      underside: { pos: new THREE.Vector3(16.5, -10.5, 19.5), target: new THREE.Vector3(0, -4.5, 0) },
+      bifurcation: { pos: new THREE.Vector3(0, 7.2, 13.5), target: new THREE.Vector3(0, -1.2, -1.0) }
+    };
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function gaussian(x, z, x0, z0, sx, sz) {
+      const dx = (x - x0) / sx;
+      const dz = (z - z0) / sz;
+      return Math.exp(-0.5 * (dx * dx + dz * dz));
+    }
+
+    /**
+     * Evaluate epigenetic potential V(x, z) for the active theoretical model
+     */
+    function evaluatePotential(x, z) {
+      const model = EXHIBIT_STATE.model;
+      const zNorm = (z + 14) / 28;
+      let y = 0;
+
+      if (model === 'classic') {
+        const slope = 4.6 * (1 - zNorm) - 2.3;
+        const w1 = smoothstep(0.05, 0.42, zNorm);
+        const w2 = smoothstep(0.42, 0.85, zNorm);
+        const cLeft = -6.4 * w1;
+        const cRight = 6.4 * w1;
+        const offset2 = 3.2 * w2;
+
+        const sigma = 2.75 - 0.88 * w1 - 0.34 * w2;
+        const depth = 1.9 + 1.25 * w1 + 0.72 * w2;
+
+        const v1 = depth * gaussian(x, z, cLeft - offset2, z, sigma, 999);
+        const v2 = depth * gaussian(x, z, cLeft + offset2, z, sigma, 999);
+        const v3 = depth * gaussian(x, z, cRight - offset2, z, sigma, 999);
+        const v4 = depth * gaussian(x, z, cRight + offset2, z, sigma, 999);
+
+        const wall = 0.0028 * Math.pow(Math.abs(x), 3.15);
+        const rimBack = 2.0 * Math.exp(-Math.pow((z + 13.8) / 1.4, 2));
+        const basinStop = 1.4 * smoothstep(11.6, 14.0, z);
+        y = slope + wall + rimBack + basinStop - (v1 + v2 + v3 + v4);
+
+        // Coupled Gene Regulatory Network (Peg & Guy-Wire Deformations)
+        for (let i = 0; i < GENE_PEGS.length; i++) {
+          const peg = GENE_PEGS[i];
+          const delta = peg.tension - 1.0;
+          if (Math.abs(delta) > 0.001) {
+            for (let j = 0; j < peg.anchors.length; j++) {
+              const a = peg.anchors[j];
+              y += delta * a.pull * gaussian(x, z, a.x, a.z, a.radius, a.radius);
+            }
+          }
+        }
+      } else if (model === 'niche') {
+        // B. Asymmetric Stem Niche
+        const slope = 4.2 * (1 - zNorm) - 2.0;
+        const nicheWell = -1.65 * gaussian(x, z, -4.2, -10.5, 3.0, 2.3);
+        const nicheLip = 0.85 * gaussian(x, z, -1.8, -8.5, 2.2, 1.8);
+
+        const w = smoothstep(0.18, 0.82, zNorm);
+        const vSkin = 2.6 * gaussian(x, z, -4.2 - 4.3 * w, z, 2.1, 999);
+        const vMuscle = 2.5 * gaussian(x, z, 0.0, z, 2.0, 999) * smoothstep(0.28, 0.65, zNorm);
+        const vNerve = 2.7 * gaussian(x, z, 3.5 + 5.0 * w, z, 2.1, 999) * smoothstep(0.22, 0.58, zNorm);
+
+        const wall = 0.003 * Math.pow(Math.abs(x), 3.1);
+        const rimBack = 2.2 * Math.exp(-Math.pow((z + 13.8) / 1.4, 2));
+        const basinStop = 1.5 * smoothstep(11.5, 14.0, z);
+        y = slope + wall + rimBack + basinStop + nicheWell + nicheLip - (vSkin + vMuscle + vNerve);
+
+        const prc2Delta = GENE_PEGS[5].tension - 1.0;
+        y += prc2Delta * 1.4 * gaussian(x, z, -4.2, -4.0, 4.0, 4.0);
+      } else if (model === 'pitchfork') {
+        // C. Bistable Pitchfork Bifurcation: V(x,z) = a*x^4 - b(z)*x^2
+        const slope = 4.0 * (1 - zNorm) - 2.0;
+        const b = 0.24 * Math.tanh((z + 2.0) / 5.0);
+        const a = 0.0024;
+        const pitchfork = a * Math.pow(x, 4) - b * Math.pow(x, 2);
+        const rimBack = 2.1 * Math.exp(-Math.pow((z + 13.8) / 1.4, 2));
+        const basinStop = 1.5 * smoothstep(11.4, 14.0, z);
+        const prc2Scale = 0.65 + 0.35 * GENE_PEGS[5].tension;
+        y = slope + pitchfork * prc2Scale + rimBack + basinStop;
+      } else if (model === 'crater') {
+        // D. Reprogramming Caldera
+        const r = Math.hypot(x, z);
+        const caldera = -2.2 * Math.exp(-Math.pow(r / 3.4, 2));
+        const barrierRing = 2.55 * Math.exp(-Math.pow((r - 5.4) / 1.75, 2));
+        const outerBasins =
+          -2.5 * gaussian(x, z, -8.6, -8.6, 3.1, 3.1) -
+          -2.5 * gaussian(x, z, 8.6, -8.6, 3.1, 3.1) -
+          -2.5 * gaussian(x, z, -8.6, 8.6, 3.1, 3.1) -
+          -2.5 * gaussian(x, z, 8.6, 8.6, 3.1, 3.1);
+        const outerRim = 0.015 * Math.pow(Math.max(0, r - 11.2), 2.4);
+        y = 1.2 + caldera + barrierRing + outerBasins + outerRim;
+      }
+
+      return y;
+    }
+
+    function evaluateGradient(x, z) {
+      const eps = 0.08;
+      const dVdx = (evaluatePotential(x + eps, z) - evaluatePotential(x - eps, z)) / (2 * eps);
+      const dVdz = (evaluatePotential(x, z + eps) - evaluatePotential(x, z - eps)) / (2 * eps);
+      return { dVdx, dVdz };
+    }
+
+    function createMuseumPlasterTexture(isDark = false) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = isDark ? '#2B3038' : '#ECEAE2';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const imgData = ctx.getImageData(0, 0, 512, 512);
+      const data = imgData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const grain = (Math.random() - 0.5) * (isDark ? 9 : 11);
+        data[i] = Math.min(255, Math.max(0, data[i] + grain));
+        data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + grain));
+        data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + grain));
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+      return tex;
+    }
+
+    function init() {
+      const container = document.getElementById('canvas-container');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#F4F4F2');
+
+      camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.copy(CAMERA_VIEWS.oblique.pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.NoToneMapping;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxDistance = 55;
+      controls.minDistance = 7;
+      controls.target.copy(CAMERA_VIEWS.oblique.target);
+
+      ambientLight = new THREE.AmbientLight('#FFFFFF', 0.62);
+      scene.add(ambientLight);
+
+      hemiLight = new THREE.HemisphereLight('#FFFFFF', '#DCDCD6', 0.45);
+      hemiLight.position.set(0, 30, 0);
+      scene.add(hemiLight);
+
+      keyLight = new THREE.DirectionalLight('#FFFDF9', 0.68);
+      keyLight.position.set(16, 28, 18);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 75;
+      const d = 19;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      fillLight = new THREE.DirectionalLight('#F2F4F8', 0.25);
+      fillLight.position.set(-18, -14, -14);
+      scene.add(fillLight);
+
+      buildExhibitPlinth();
+      buildPlasterTerrain();
+      buildContourLines();
+      buildCrestAndTroughOverlays();
+      buildUndersideRigging();
+      buildGeneSlidersUI();
+
+      // Architectural Selection Ring around active tracked cell
+      const ringGeo = new THREE.RingGeometry(0.46, 0.56, 36);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: '#1A1A1A',
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85
+      });
+      selectionRingMesh = new THREE.Mesh(ringGeo, ringMat);
+      selectionRingMesh.visible = false;
+      scene.add(selectionRingMesh);
+
+      cellsGroup = new THREE.Group();
+      scene.add(cellsGroup);
+
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+      setupPointerInteraction(renderer.domElement);
+      setupKeyboardControls();
+      setupDraggablePanels();
+
+      // Spawn 3 distinct non-merging cells at the summit
+      addCells(3);
+      rebuildProjectedTags();
+      updateRestoreDock();
+
+      if (window.innerWidth < 860) {
+        toggleLeftDrawer(false);
+        toggleDrawer(false);
+      }
+    }
+
+    function buildExhibitPlinth() {
+      const baseGeo = new THREE.BoxGeometry(SURFACE.width + 1.2, 0.5, SURFACE.depth + 1.2);
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: '#E5E5E0',
+        roughness: 0.92,
+        metalness: 0.0
+      });
+      basePlateMesh = new THREE.Mesh(baseGeo, baseMat);
+      basePlateMesh.position.set(0, SURFACE.basePlateY - 0.25, 0);
+      basePlateMesh.receiveShadow = true;
+      scene.add(basePlateMesh);
+
+      const postGeo = new THREE.CylinderGeometry(0.14, 0.14, 7.6, 16);
+      const steelMat = new THREE.MeshStandardMaterial({
+        color: '#6E7278',
+        roughness: 0.42,
+        metalness: 0.78
+      });
+
+      const corners = [
+        [-SURFACE.width / 2, -SURFACE.depth / 2],
+        [SURFACE.width / 2, -SURFACE.depth / 2],
+        [-SURFACE.width / 2, SURFACE.depth / 2],
+        [SURFACE.width / 2, SURFACE.depth / 2]
+      ];
+      corners.forEach(([cx, cz]) => {
+        const post = new THREE.Mesh(postGeo, steelMat);
+        post.position.set(cx, SURFACE.basePlateY / 2, cz);
+        scene.add(post);
+      });
+    }
+
+    function switchLandscapeModel(modelId, silent = false) {
+      if (!LANDSCAPE_MODELS[modelId]) return;
+      EXHIBIT_STATE.model = modelId;
+
+      document.querySelectorAll('[id^="drawer-model-"]').forEach((btn) => {
+        btn.classList.remove('is-active');
+      });
+      const activeDrawerBtn = document.getElementById(`drawer-model-${modelId}`);
+      if (activeDrawerBtn) activeDrawerBtn.classList.add('is-active');
+
+      const descEl = document.getElementById('model-description');
+      if (descEl) descEl.textContent = LANDSCAPE_MODELS[modelId].description;
+
+      updateTerrainVertices();
+      buildContourLines();
+      buildCrestAndTroughOverlays();
+      buildUndersideRigging();
+      rebuildProjectedTags();
+      resetBall();
+      if (!silent) showNotice(`Loaded Model: ${LANDSCAPE_MODELS[modelId].title}`);
+    }
+
+    function buildPlasterTerrain() {
+      terrainGeometry = new THREE.PlaneGeometry(
+        SURFACE.width,
+        SURFACE.depth,
+        SURFACE.segX,
+        SURFACE.segZ
+      );
+      terrainGeometry.rotateX(-Math.PI / 2);
+
+      const count = terrainGeometry.attributes.position.count;
+      terrainGeometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+
+      const plasterTex = createMuseumPlasterTexture(false);
+      plasterMaterial = new THREE.MeshStandardMaterial({
+        map: plasterTex,
+        bumpMap: plasterTex,
+        bumpScale: 0.015,
+        vertexColors: true,
+        roughness: 0.96,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+        transparent: false,
+        opacity: 1.0
+      });
+
+      terrainMesh = new THREE.Mesh(terrainGeometry, plasterMaterial);
+      terrainMesh.receiveShadow = true;
+      terrainMesh.castShadow = true;
+      scene.add(terrainMesh);
+
+      updateTerrainVertices();
+    }
+
+    function getReliefColor(t, isDark) {
+      const stops = isDark
+        ? [
+            { t: 0.0, c: new THREE.Color('#2563EB') },
+            { t: 0.28, c: new THREE.Color('#3B82A6') },
+            { t: 0.52, c: new THREE.Color('#474E59') },
+            { t: 0.76, c: new THREE.Color('#D97736') },
+            { t: 1.0, c: new THREE.Color('#DC2626') }
+          ]
+        : [
+            { t: 0.0, c: new THREE.Color('#2B6CB0') },
+            { t: 0.28, c: new THREE.Color('#4A90A4') },
+            { t: 0.52, c: new THREE.Color('#ECEAE2') },
+            { t: 0.76, c: new THREE.Color('#D49B54') },
+            { t: 1.0, c: new THREE.Color('#B84A39') }
+          ];
+
+      const clamped = Math.max(0, Math.min(1, t));
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (clamped >= stops[i].t && clamped <= stops[i + 1].t) {
+          const localT = (clamped - stops[i].t) / (stops[i + 1].t - stops[i].t);
+          return stops[i].c.clone().lerp(stops[i + 1].c, localT);
+        }
+      }
+      return stops[stops.length - 1].c.clone();
+    }
+
+    function updateTerrainVertices() {
+      const pos = terrainGeometry.attributes.position;
+      const col = terrainGeometry.attributes.color;
+      const isDark = EXHIBIT_STATE.theme === 'dark';
+      const baseNeutral = new THREE.Color(isDark ? '#D0D5DD' : '#FFFFFF');
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const y = evaluatePotential(x, z);
+        pos.setY(i, y);
+
+        if (EXHIBIT_STATE.reliefMode) {
+          const zNorm = (z + 14) / 28;
+          const baseSlope = EXHIBIT_STATE.model === 'crater' ? 1.2 : 4.6 * (1 - zNorm) - 2.3;
+          const localRelief = y - baseSlope;
+          const t = (localRelief + 2.5) / 5.0;
+          const c = getReliefColor(t, isDark);
+          col.setXYZ(i, c.r, c.g, c.b);
+        } else {
+          col.setXYZ(i, baseNeutral.r, baseNeutral.g, baseNeutral.b);
+        }
+      }
+
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      terrainGeometry.computeVertexNormals();
+    }
+
+    function buildContourLines() {
+      if (contourLinesGroup) scene.remove(contourLinesGroup);
+      contourLinesGroup = new THREE.Group();
+
+      const levels = [];
+      for (let h = -4.2; h <= 4.2; h += 0.35) {
+        levels.push(Number(h.toFixed(2)));
+      }
+
+      const gx = 96;
+      const gz = 104;
+      const dx = SURFACE.width / gx;
+      const dz = SURFACE.depth / gz;
+      const x0 = -SURFACE.width / 2;
+      const z0 = -SURFACE.depth / 2;
+
+      const grid = [];
+      for (let iz = 0; iz <= gz; iz++) {
+        const row = [];
+        for (let ix = 0; ix <= gx; ix++) {
+          row.push(evaluatePotential(x0 + ix * dx, z0 + iz * dz));
+        }
+        grid.push(row);
+      }
+
+      const isDark = EXHIBIT_STATE.theme === 'dark';
+      const majorMat = new THREE.LineBasicMaterial({
+        color: isDark ? '#9BA3AF' : '#8A8880',
+        transparent: true,
+        opacity: 0.58
+      });
+      const minorMat = new THREE.LineBasicMaterial({
+        color: isDark ? '#68707C' : '#B5B3AB',
+        transparent: true,
+        opacity: 0.42
+      });
+
+      levels.forEach((level, idx) => {
+        const points = [];
+        for (let iz = 0; iz < gz; iz++) {
+          for (let ix = 0; ix < gx; ix++) {
+            const v00 = grid[iz][ix];
+            const v10 = grid[iz][ix + 1];
+            const v11 = grid[iz + 1][ix + 1];
+            const v01 = grid[iz + 1][ix];
+
+            const px0 = x0 + ix * dx;
+            const px1 = px0 + dx;
+            const pz0 = z0 + iz * dz;
+            const pz1 = pz0 + dz;
+
+            const edgePoints = [];
+            if ((v00 - level) * (v10 - level) < 0) {
+              const t = (level - v00) / (v10 - v00);
+              edgePoints.push(new THREE.Vector3(px0 + t * dx, level + 0.018, pz0));
+            }
+            if ((v10 - level) * (v11 - level) < 0) {
+              const t = (level - v10) / (v11 - v10);
+              edgePoints.push(new THREE.Vector3(px1, level + 0.018, pz0 + t * dz));
+            }
+            if ((v01 - level) * (v11 - level) < 0) {
+              const t = (level - v01) / (v11 - v01);
+              edgePoints.push(new THREE.Vector3(px0 + t * dx, level + 0.018, pz1));
+            }
+            if ((v00 - level) * (v01 - level) < 0) {
+              const t = (level - v00) / (v01 - v00);
+              edgePoints.push(new THREE.Vector3(px0, level + 0.018, pz0 + t * dz));
+            }
+
+            if (edgePoints.length === 2) {
+              points.push(edgePoints[0], edgePoints[1]);
+            }
+          }
+        }
+
+        if (points.length > 0) {
+          const geo = new THREE.BufferGeometry().setFromPoints(points);
+          const isMajor = idx % 3 === 0;
+          const lineSegs = new THREE.LineSegments(geo, isMajor ? majorMat : minorMat);
+          contourLinesGroup.add(lineSegs);
+        }
+      });
+
+      scene.add(contourLinesGroup);
+    }
+
+    function buildCrestAndTroughOverlays() {
+      if (crestTroughLinesGroup) scene.remove(crestTroughLinesGroup);
+      crestTroughLinesGroup = new THREE.Group();
+      crestTroughLinesGroup.visible = EXHIBIT_STATE.reliefMode;
+
+      const isDark = EXHIBIT_STATE.theme === 'dark';
+      const troughMat = new THREE.LineBasicMaterial({
+        color: isDark ? '#60A5FA' : '#1D4ED8',
+        transparent: true,
+        opacity: 0.9
+      });
+      const crestMat = new THREE.LineDashedMaterial({
+        color: isDark ? '#F87171' : '#B91C1C',
+        dashSize: 0.45,
+        gapSize: 0.25,
+        transparent: true,
+        opacity: 0.9
+      });
+
+      function addPathLine(points, material, isDashed = false) {
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const line = new THREE.Line(geo, material);
+        if (isDashed) line.computeLineDistances();
+        crestTroughLinesGroup.add(line);
+      }
+
+      if (EXHIBIT_STATE.model === 'classic') {
+        [-1, 1].forEach((side) => {
+          [-1, 1].forEach((subSide) => {
+            const pts = [];
+            for (let z = -12.2; z <= 11.8; z += 0.35) {
+              const zNorm = (z + 14) / 28;
+              const w1 = smoothstep(0.05, 0.42, zNorm);
+              const w2 = smoothstep(0.42, 0.85, zNorm);
+              const x = side * 6.4 * w1 + subSide * 3.2 * w2;
+              pts.push(new THREE.Vector3(x, evaluatePotential(x, z) + 0.045, z));
+            }
+            addPathLine(pts, troughMat, false);
+          });
+        });
+
+        const centralCrestPts = [];
+        for (let z = -6.5; z <= 11.5; z += 0.35) {
+          centralCrestPts.push(new THREE.Vector3(0, evaluatePotential(0, z) + 0.055, z));
+        }
+        addPathLine(centralCrestPts, crestMat, true);
+
+        [-1, 1].forEach((side) => {
+          const subCrestPts = [];
+          for (let z = -1.2; z <= 11.5; z += 0.35) {
+            const zNorm = (z + 14) / 28;
+            const x = side * 6.4 * smoothstep(0.05, 0.42, zNorm);
+            subCrestPts.push(new THREE.Vector3(x, evaluatePotential(x, z) + 0.055, z));
+          }
+          addPathLine(subCrestPts, crestMat, true);
+        });
+      } else if (EXHIBIT_STATE.model === 'pitchfork') {
+        [-1, 1].forEach((side) => {
+          const pts = [];
+          for (let z = -11.5; z <= 11.5; z += 0.35) {
+            const b = Math.max(0, 0.24 * Math.tanh((z + 2.0) / 5.0));
+            const x = side * Math.sqrt(b / (2 * 0.0024));
+            pts.push(new THREE.Vector3(x, evaluatePotential(x, z) + 0.045, z));
+          }
+          addPathLine(pts, troughMat, false);
+        });
+        const crestPts = [];
+        for (let z = -1.8; z <= 11.5; z += 0.35) {
+          crestPts.push(new THREE.Vector3(0, evaluatePotential(0, z) + 0.055, z));
+        }
+        addPathLine(crestPts, crestMat, true);
+      } else if (EXHIBIT_STATE.model === 'crater') {
+        const ringPts = [];
+        for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.1) {
+          const x = Math.cos(a) * 5.4;
+          const z = Math.sin(a) * 5.4;
+          ringPts.push(new THREE.Vector3(x, evaluatePotential(x, z) + 0.055, z));
+        }
+        addPathLine(ringPts, crestMat, true);
+      }
+
+      scene.add(crestTroughLinesGroup);
+    }
+
+    function buildUndersideRigging() {
+      if (riggingGroup) scene.remove(riggingGroup);
+      riggingGroup = new THREE.Group();
+      riggingGroup.visible = EXHIBIT_STATE.showWires;
+
+      const isDark = EXHIBIT_STATE.theme === 'dark';
+      const steelPinMat = new THREE.MeshStandardMaterial({
+        color: isDark ? '#9CA3AF' : '#585C62',
+        roughness: 0.35,
+        metalness: 0.85
+      });
+      const collarMat = new THREE.MeshStandardMaterial({
+        color: isDark ? '#6B7280' : '#3C4045',
+        roughness: 0.45,
+        metalness: 0.8
+      });
+      const cableMat = new THREE.LineBasicMaterial({
+        color: isDark ? '#8B939E' : '#2C2F33'
+      });
+
+      const showAllPegs = EXHIBIT_STATE.model === 'classic';
+      const pegsToRender = showAllPegs ? GENE_PEGS : [GENE_PEGS[5]];
+
+      pegsToRender.forEach((peg) => {
+        const pinHeight = 1.65 + (peg.tension - 1.0) * 0.4;
+        const pinGeo = new THREE.CylinderGeometry(0.11, 0.13, pinHeight, 16);
+        const collarGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.16, 16);
+        const capGeo = new THREE.SphereGeometry(0.14, 14, 14);
+
+        const pinAssembly = new THREE.Group();
+        pinAssembly.position.set(peg.x, SURFACE.basePlateY, peg.z);
+
+        const shaft = new THREE.Mesh(pinGeo, steelPinMat);
+        shaft.position.y = pinHeight / 2;
+        pinAssembly.add(shaft);
+
+        const collar = new THREE.Mesh(collarGeo, collarMat);
+        collar.position.y = 0.08;
+        pinAssembly.add(collar);
+
+        const eyelet = new THREE.Mesh(capGeo, collarMat);
+        eyelet.position.y = pinHeight;
+        pinAssembly.add(eyelet);
+
+        riggingGroup.add(pinAssembly);
+
+        // Cross-linked epistatic guy-wires between interacting gene pegs (Waddington Fig. 5)
+        if (showAllPegs && peg.epistasis) {
+          peg.epistasis.forEach((targetIdx) => {
+            const targetPeg = GENE_PEGS[targetIdx];
+            if (!targetPeg) return;
+            const linkGeo = new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(peg.x, SURFACE.basePlateY + 0.85, peg.z),
+              new THREE.Vector3(targetPeg.x, SURFACE.basePlateY + 0.85, targetPeg.z)
+            ]);
+            const linkMat = new THREE.LineDashedMaterial({
+              color: isDark ? '#6B7280' : '#5C6168',
+              dashSize: 0.35,
+              gapSize: 0.25
+            });
+            const linkLine = new THREE.Line(linkGeo, linkMat);
+            linkLine.computeLineDistances();
+            riggingGroup.add(linkLine);
+          });
+        }
+
+        peg.anchors.forEach((anchor) => {
+          const surfaceY = evaluatePotential(anchor.x, anchor.z) - 0.04;
+          const start = new THREE.Vector3(peg.x, SURFACE.basePlateY + pinHeight, peg.z);
+          const end = new THREE.Vector3(anchor.x, surfaceY, anchor.z);
+
+          const lineGeo = new THREE.BufferGeometry().setFromPoints([start, end]);
+          const cable = new THREE.Line(lineGeo, cableMat);
+          riggingGroup.add(cable);
+
+          const lugGeo = new THREE.SphereGeometry(0.08, 10, 10);
+          const lug = new THREE.Mesh(lugGeo, collarMat);
+          lug.position.copy(end);
+          riggingGroup.add(lug);
+        });
+      });
+
+      scene.add(riggingGroup);
+    }
+
+    /**
+     * Spawn a non-merging cell sphere at (x, z)
+     */
+    function spawnCellAt(x, z, lineageIndex = null) {
+      const id = nextCellId++;
+      const lIdx = lineageIndex !== null ? lineageIndex : (id - 1) % CLONE_LINEAGES.length;
+      const lineage = CLONE_LINEAGES[lIdx];
+      const radius = EXHIBIT_STATE.ballRadius;
+
+      let safeX = Math.max(-SURFACE.width / 2 + 0.8, Math.min(SURFACE.width / 2 - 0.8, x));
+      let safeZ = Math.max(-SURFACE.depth / 2 + 0.8, Math.min(SURFACE.depth / 2 - 0.8, z));
+      for (let iter = 0; iter < 12; iter++) {
+        let moved = false;
+        for (let i = 0; i < cellSpheres.length; i++) {
+          const other = cellSpheres[i];
+          const dx = safeX - other.x;
+          const dz = safeZ - other.z;
+          const dist = Math.hypot(dx, dz);
+          const minDist = radius + other.radius + 0.04;
+          if (dist < minDist) {
+            const angle = dist > 0.001 ? Math.atan2(dz, dx) : (id * 1.7);
+            safeX += Math.cos(angle) * (minDist - dist + 0.05);
+            safeZ += Math.sin(angle) * (minDist - dist + 0.05);
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+
+      const geo = new THREE.SphereGeometry(radius, 32, 32);
+      const mat = new THREE.MeshStandardMaterial({
+        color: lineage.hex,
+        roughness: lineage.roughness,
+        metalness: lineage.metalness
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const y = evaluatePotential(safeX, safeZ) + radius;
+      mesh.position.set(safeX, y, safeZ);
+      cellsGroup.add(mesh);
+
+      const maxTrail = 120;
+      const trailPositions = new Float32Array(maxTrail * 3);
+      const trailGeo = new THREE.BufferGeometry();
+      trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+      trailGeo.setDrawRange(0, 0);
+
+      const trailMat = new THREE.LineBasicMaterial({
+        color: lineage.hex,
+        transparent: true,
+        opacity: 0.65
+      });
+      const trailLine = new THREE.Line(trailGeo, trailMat);
+      cellsGroup.add(trailLine);
+
+      const cell = {
+        id,
+        lineageIndex: lIdx,
+        cloneName: lineage.name,
+        mesh,
+        trailLine,
+        trailPositions,
+        trailCount: 0,
+        maxTrail,
+        x: safeX,
+        z: safeZ,
+        vx: (Math.random() - 0.5) * 0.14,
+        vz: 0.18 + Math.random() * 0.14,
+        radius,
+        pinned: false
+      };
+
+      cellSpheres.push(cell);
+      if (!EXHIBIT_STATE.trackedCellId) {
+        selectTrackedCell(cell.id);
+      }
+      updateReadouts();
+      return cell;
+    }
+
+    function addCells(count) {
+      const sp = LANDSCAPE_MODELS[EXHIBIT_STATE.model].spawn;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / Math.max(1, count)) * Math.PI * 2;
+        const spread = count === 1 ? 0 : 0.65 + (i % 3) * 0.35;
+        const rx = sp.x + Math.cos(angle) * spread;
+        const rz = sp.z + Math.sin(angle) * (spread * 0.65);
+        spawnCellAt(rx, rz);
+      }
+    }
+
+    function clearAllCells() {
+      cellSpheres.forEach((c) => {
+        cellsGroup.remove(c.mesh);
+        cellsGroup.remove(c.trailLine);
+        c.mesh.geometry.dispose();
+        c.mesh.material.dispose();
+        c.trailLine.geometry.dispose();
+      });
+      cellSpheres = [];
+      EXHIBIT_STATE.trackedCellId = null;
+      if (selectionRingMesh) selectionRingMesh.visible = false;
+      updateReadouts();
+    }
+
+    function clearTrails() {
+      cellSpheres.forEach((c) => {
+        c.trailCount = 0;
+        c.trailLine.geometry.setDrawRange(0, 0);
+      });
+      showNotice('Trajectory trails cleared');
+    }
+
+    function resetBall() {
+      clearAllCells();
+      EXHIBIT_STATE.oskmPulseTimer = 0;
+      addCells(3);
+      showNotice('Reset 3 non-merging cells to initial niche');
+    }
+
+    function releaseBatch() {
+      if (cellSpheres.length > 42) {
+        clearAllCells();
+      }
+      addCells(12);
+      showNotice('Released 12 clonal cells (hard-body collision active)');
+    }
+
+    function setCellRadius(val) {
+      const r = parseFloat(val);
+      EXHIBIT_STATE.ballRadius = r;
+      const readout = document.getElementById('readout-radius');
+      if (readout) readout.textContent = r.toFixed(2);
+      cellSpheres.forEach((c) => {
+        const scale = r / 0.38;
+        c.radius = r;
+        c.mesh.scale.set(scale, scale, scale);
+      });
+      resolveCellCollisions();
+    }
+
+    function getSelectedCell() {
+      return cellSpheres.find((c) => c.id === EXHIBIT_STATE.trackedCellId) || cellSpheres[0] || null;
+    }
+
+    function nudgeSelectedCell(dx, dz) {
+      const cell = getSelectedCell();
+      if (!cell) return;
+      cell.pinned = false;
+      cell.vx += dx;
+      cell.vz += dz;
+      updatePinButtonUI(cell);
+    }
+
+    function nudgeAcrossRidge() {
+      const cell = getSelectedCell();
+      if (!cell) return;
+      cell.pinned = false;
+      const dir = cell.x >= 0 ? -1 : 1;
+      cell.vx += dir * 4.2;
+      cell.vz += 0.4;
+      updatePinButtonUI(cell);
+      showNotice(`Cell #${cell.id} pushed laterally across epigenetic barrier`);
+    }
+
+    function divideSelectedCell() {
+      const parent = getSelectedCell();
+      if (!parent) return;
+      if (cellSpheres.length >= 60) {
+        showNotice('Maximum exhibit capacity (60 cells) reached');
+        return;
+      }
+      const offset = parent.radius * 1.15;
+      const daughter = spawnCellAt(parent.x + offset, parent.z + 0.1, parent.lineageIndex);
+      parent.x -= offset * 0.5;
+      parent.vx -= 0.45;
+      daughter.vx = parent.vx + 0.9;
+      daughter.vz = parent.vz;
+      showNotice(`Mitosis: Cell #${parent.id} divided into sister Cell #${daughter.id}`);
+    }
+
+    function togglePinSelectedCell() {
+      const cell = getSelectedCell();
+      if (!cell) return;
+      cell.pinned = !cell.pinned;
+      if (cell.pinned) {
+        cell.vx = 0;
+        cell.vz = 0;
+      }
+      updatePinButtonUI(cell);
+      showNotice(cell.pinned ? `Cell #${cell.id} pinned in place` : `Cell #${cell.id} released`);
+    }
+
+    function updatePinButtonUI(cell) {
+      const pinLabel = document.getElementById('label-pin-cell');
+      const pinBtn = document.getElementById('btn-pin-cell');
+      if (cell && pinLabel && pinBtn) {
+        pinLabel.textContent = cell.pinned ? 'Unpin Cell' : 'Pin / Freeze';
+        pinBtn.classList.toggle('is-active', cell.pinned);
+      }
+    }
+
+    function triggerOSKMPulse() {
+      EXHIBIT_STATE.oskmPulseTimer = 3.2;
+      cellSpheres.forEach((c) => { c.pinned = false; });
+      const btn = document.getElementById('btn-oskm');
+      if (btn) btn.classList.add('is-active');
+      showNotice('OSKM Yamanaka reprogramming pulse active: driving cells uphill');
+      setTimeout(() => {
+        if (btn) btn.classList.remove('is-active');
+      }, 3200);
+    }
+
+    /**
+     * Multi-pass hard-sphere non-merging collision resolution & impulse transfer
+     */
+    function resolveCellCollisions() {
+      const passes = 4;
+      const restitution = 0.42;
+
+      for (let pass = 0; pass < passes; pass++) {
+        for (let i = 0; i < cellSpheres.length; i++) {
+          const a = cellSpheres[i];
+          for (let j = i + 1; j < cellSpheres.length; j++) {
+            const b = cellSpheres[j];
+            const dx = b.x - a.x;
+            const dz = b.z - a.z;
+            let dist = Math.hypot(dx, dz);
+            const minDist = a.radius + b.radius + 0.015;
+
+            if (dist < minDist) {
+              let nx = 1;
+              let nz = 0;
+              if (dist > 1e-5) {
+                nx = dx / dist;
+                nz = dz / dist;
+              } else {
+                const angle = (a.id * 2.3 + b.id) % (Math.PI * 2);
+                nx = Math.cos(angle);
+                nz = Math.sin(angle);
+                dist = 0;
+              }
+
+              const overlap = minDist - dist;
+              if (a.pinned && !b.pinned) {
+                b.x += nx * overlap;
+                b.z += nz * overlap;
+              } else if (!a.pinned && b.pinned) {
+                a.x -= nx * overlap;
+                a.z -= nz * overlap;
+              } else if (!a.pinned && !b.pinned) {
+                const half = overlap * 0.5;
+                a.x -= nx * half;
+                a.z -= nz * half;
+                b.x += nx * half;
+                b.z += nz * half;
+              }
+
+              const rvx = b.vx - a.vx;
+              const rvz = b.vz - a.vz;
+              const velAlongNormal = rvx * nx + rvz * nz;
+
+              if (velAlongNormal < 0) {
+                const impulse = -(1 + restitution) * velAlongNormal * 0.5;
+                if (!a.pinned) {
+                  a.vx -= impulse * nx;
+                  a.vz -= impulse * nz;
+                }
+                if (!b.pinned) {
+                  b.vx += impulse * nx;
+                  b.vz += impulse * nz;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function stepCells(dt) {
+      const clampedDt = Math.min(dt, 0.04);
+      const gravity = 8.4 * EXHIBIT_STATE.gravityScale;
+      const maxX = SURFACE.width / 2 - 0.6;
+      const maxZ = SURFACE.depth / 2 - 0.6;
+
+      if (EXHIBIT_STATE.oskmPulseTimer > 0) {
+        EXHIBIT_STATE.oskmPulseTimer = Math.max(0, EXHIBIT_STATE.oskmPulseTimer - clampedDt);
+      }
+
+      if (EXHIBIT_STATE.model === 'niche' && cellSpheres.length < 18) {
+        EXHIBIT_STATE.nicheBudTimer += clampedDt;
+        if (EXHIBIT_STATE.nicheBudTimer > 4.5) {
+          EXHIBIT_STATE.nicheBudTimer = 0;
+          const sp = LANDSCAPE_MODELS.niche.spawn;
+          const bud = spawnCellAt(sp.x + 1.1, sp.z + 0.8);
+          bud.vx = 0.65;
+          bud.vz = 0.85;
+        }
+      }
+
+      for (let i = 0; i < cellSpheres.length; i++) {
+        const c = cellSpheres[i];
+        if (!c.pinned) {
+          const { dVdx, dVdz } = evaluateGradient(c.x, c.z);
+
+          let fx = -dVdx * gravity;
+          let fz = -dVdz * gravity;
+
+          if (EXHIBIT_STATE.oskmPulseTimer > 0) {
+            const target = LANDSCAPE_MODELS[EXHIBIT_STATE.model].spawn;
+            fx += (target.x - c.x) * 1.15;
+            fz += (target.z - c.z) * 1.35 - 7.5;
+          }
+
+          if (EXHIBIT_STATE.noise > 0) {
+            const sigma = EXHIBIT_STATE.noise * 4.5;
+            fx += (Math.random() - 0.5) * sigma;
+            fz += (Math.random() - 0.5) * sigma;
+          }
+
+          c.vx = (c.vx + fx * clampedDt) * EXHIBIT_STATE.damping;
+          c.vz = (c.vz + fz * clampedDt) * EXHIBIT_STATE.damping;
+
+          const speed = Math.hypot(c.vx, c.vz);
+          if (speed > 7.5) {
+            c.vx = (c.vx / speed) * 7.5;
+            c.vz = (c.vz / speed) * 7.5;
+          }
+
+          c.x += c.vx * clampedDt;
+          c.z += c.vz * clampedDt;
+
+          if (c.x < -maxX) { c.x = -maxX; c.vx *= -0.4; }
+          if (c.x > maxX) { c.x = maxX; c.vx *= -0.4; }
+          if (c.z < -maxZ) { c.z = -maxZ; c.vz *= -0.4; }
+          if (c.z > maxZ) { c.z = maxZ; c.vz *= -0.4; }
+        }
+      }
+
+      resolveCellCollisions();
+
+      for (let i = 0; i < cellSpheres.length; i++) {
+        const c = cellSpheres[i];
+        c.x = Math.max(-maxX, Math.min(maxX, c.x));
+        c.z = Math.max(-maxZ, Math.min(maxZ, c.z));
+
+        const surfaceY = evaluatePotential(c.x, c.z);
+        c.mesh.position.set(c.x, surfaceY + c.radius, c.z);
+
+        const speed = Math.hypot(c.vx, c.vz);
+        if (!c.pinned && speed > 0.01) {
+          c.mesh.rotation.x += (c.vz * clampedDt) / c.radius;
+          c.mesh.rotation.z -= (c.vx * clampedDt) / c.radius;
+        }
+
+        if (c.trailCount < c.maxTrail && !c.pinned) {
+          const lastIdx = (c.trailCount - 1) * 3;
+          const distFromLast = c.trailCount === 0
+            ? 999
+            : Math.hypot(
+                c.x - c.trailPositions[lastIdx],
+                c.z - c.trailPositions[lastIdx + 2]
+              );
+          if (distFromLast > 0.14) {
+            const idx = c.trailCount * 3;
+            c.trailPositions[idx] = c.x;
+            c.trailPositions[idx + 1] = surfaceY + 0.05;
+            c.trailPositions[idx + 2] = c.z;
+            c.trailCount++;
+            c.trailLine.geometry.setDrawRange(0, c.trailCount);
+            c.trailLine.geometry.attributes.position.needsUpdate = true;
+          }
+        }
+      }
+
+      const tracked = getSelectedCell();
+      if (tracked && selectionRingMesh) {
+        selectionRingMesh.visible = true;
+        const rScale = tracked.radius / 0.38;
+        selectionRingMesh.scale.set(rScale, 1, rScale);
+        selectionRingMesh.position.set(
+          tracked.x,
+          evaluatePotential(tracked.x, tracked.z) + 0.04,
+          tracked.z
+        );
+      } else if (selectionRingMesh) {
+        selectionRingMesh.visible = false;
+      }
+    }
+
+    function classifyCellFate(cell) {
+      const cfg = LANDSCAPE_MODELS[EXHIBIT_STATE.model];
+      const sp = cfg.spawn;
+      if (Math.hypot(cell.x - sp.x, cell.z - sp.z) < 3.4) {
+        return { index: 0, label: cfg.summitLabel };
+      }
+
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      cfg.fates.forEach((f, idx) => {
+        const d = Math.hypot(cell.x - f.x, cell.z - f.z);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = idx;
+        }
+      });
+
+      if (bestDist < 5.6) {
+        return { index: bestIdx + 1, label: cfg.fates[bestIdx].name };
+      }
+      return { index: 0, label: `Canalizing → ${cfg.fates[bestIdx].name}` };
+    }
+
+    function updateReadouts() {
+      const total = cellSpheres.length;
+      const countEl = document.getElementById('readout-count');
+      if (countEl) countEl.textContent = total;
+
+      const cfg = LANDSCAPE_MODELS[EXHIBIT_STATE.model];
+      const f0 = document.getElementById('fate-label-0');
+      if (f0) f0.textContent = cfg.summitLabel;
+      cfg.fates.forEach((f, idx) => {
+        const el = document.getElementById(`fate-label-${idx + 1}`);
+        if (el) el.textContent = f.name;
+      });
+
+      const counts = [0, 0, 0, 0, 0];
+      cellSpheres.forEach((c) => {
+        const fate = classifyCellFate(c);
+        counts[fate.index]++;
+      });
+
+      for (let i = 0; i < 5; i++) {
+        const pct = total > 0 ? Math.round((counts[i] / total) * 100) : 0;
+        const statEl = document.getElementById(`stat-${i}`);
+        if (statEl) statEl.textContent = `${pct}%`;
+      }
+
+      const tracked = getSelectedCell();
+      const badge = document.getElementById('selected-cell-badge');
+      const titleEl = document.getElementById('specimen-title');
+      const detailEl = document.getElementById('specimen-detail');
+      const probsEl = document.getElementById('specimen-probs');
+
+      if (tracked && titleEl && detailEl && probsEl) {
+        if (badge) badge.textContent = `Cell #${tracked.id}`;
+        const fate = classifyCellFate(tracked);
+        const V = evaluatePotential(tracked.x, tracked.z);
+        const speed = Math.hypot(tracked.vx, tracked.vz);
+        titleEl.textContent = `Cell #${tracked.id} • ${fate.label}`;
+        detailEl.textContent = `Pos: (${tracked.x.toFixed(1)}, ${tracked.z.toFixed(1)}) | V: ${V.toFixed(2)} | v: ${speed.toFixed(2)}`;
+        probsEl.textContent = `${tracked.cloneName} | ${tracked.pinned ? 'PINNED' : 'Active'}`;
+      } else if (titleEl && detailEl && probsEl) {
+        if (badge) badge.textContent = 'None';
+        titleEl.textContent = 'No Active Cells';
+        detailEl.textContent = 'Click anywhere on the terrain or press Reset Ball.';
+        probsEl.textContent = 'Hard-Body Collision: Ready';
+      }
+    }
+
+    function toggleTheme() {
+      EXHIBIT_STATE.theme = EXHIBIT_STATE.theme === 'light' ? 'dark' : 'light';
+      const isDark = EXHIBIT_STATE.theme === 'dark';
+
+      document.body.classList.toggle('dark-theme', isDark);
+
+      const labelEl = document.getElementById('label-theme');
+      const iconEl = document.getElementById('icon-theme');
+      if (labelEl) labelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      if (iconEl) {
+        iconEl.innerHTML = isDark
+          ? '<circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>'
+          : '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';
+      }
+
+      scene.background = new THREE.Color(isDark ? '#121417' : '#F4F4F2');
+      ambientLight.intensity = isDark ? 0.55 : 0.62;
+      hemiLight.color.set(isDark ? '#D0D7E2' : '#FFFFFF');
+      hemiLight.groundColor.set(isDark ? '#1E2229' : '#DCDCD6');
+      keyLight.intensity = isDark ? 0.78 : 0.68;
+
+      if (basePlateMesh) {
+        basePlateMesh.material.color.set(isDark ? '#1F232A' : '#E5E5E0');
+      }
+
+      if (selectionRingMesh) {
+        selectionRingMesh.material.color.set(isDark ? '#EAECEF' : '#1A1A1A');
+      }
+
+      const newTex = createMuseumPlasterTexture(isDark);
+      if (plasterMaterial.map) plasterMaterial.map.dispose();
+      plasterMaterial.map = newTex;
+      plasterMaterial.bumpMap = newTex;
+      plasterMaterial.needsUpdate = true;
+
+      updateTerrainVertices();
+      buildContourLines();
+      buildCrestAndTroughOverlays();
+      buildUndersideRigging();
+    }
+
+    function toggleCrestsAndTroughs() {
+      EXHIBIT_STATE.reliefMode = !EXHIBIT_STATE.reliefMode;
+      const btn = document.getElementById('btn-relief');
+      const legend = document.getElementById('relief-legend');
+
+      if (btn) btn.classList.toggle('is-active', EXHIBIT_STATE.reliefMode);
+      if (legend) legend.classList.toggle('hidden', !EXHIBIT_STATE.reliefMode);
+
+      if (crestTroughLinesGroup) {
+        crestTroughLinesGroup.visible = EXHIBIT_STATE.reliefMode;
+      }
+
+      updateTerrainVertices();
+      showNotice(
+        EXHIBIT_STATE.reliefMode
+          ? 'Crests & Troughs relief active: Red dashed = barrier crests, Blue = chreode troughs'
+          : 'Unpainted plaster exhibit surface restored'
+      );
+    }
+
+    function toggleUndersideWires() {
+      EXHIBIT_STATE.showWires = !EXHIBIT_STATE.showWires;
+      if (riggingGroup) riggingGroup.visible = EXHIBIT_STATE.showWires;
+      const btn = document.getElementById('btn-wires');
+      if (btn) btn.classList.toggle('is-active', EXHIBIT_STATE.showWires);
+      rebuildProjectedTags();
+      showNotice(EXHIBIT_STATE.showWires ? 'Underside steel pegs & guy-wires visible' : 'Underside rigging hidden');
+    }
+
+    function togglePartLabels() {
+      EXHIBIT_STATE.showLabels = !EXHIBIT_STATE.showLabels;
+      const btn = document.getElementById('btn-part-labels');
+      if (btn) btn.classList.toggle('is-active', EXHIBIT_STATE.showLabels);
+      const layer = document.getElementById('labels-layer');
+      if (layer) layer.style.display = EXHIBIT_STATE.showLabels ? 'block' : 'none';
+      showNotice(EXHIBIT_STATE.showLabels ? '3D part & moving cell labels enabled' : '3D labels hidden');
+    }
+
+    function toggleXRay() {
+      EXHIBIT_STATE.xraySurface = !EXHIBIT_STATE.xraySurface;
+      plasterMaterial.transparent = EXHIBIT_STATE.xraySurface;
+      plasterMaterial.opacity = EXHIBIT_STATE.xraySurface ? 0.42 : 1.0;
+      plasterMaterial.needsUpdate = true;
+
+      const btn = document.getElementById('btn-xray');
+      if (btn) {
+        btn.textContent = EXHIBIT_STATE.xraySurface ? 'X-Ray Surface: On' : 'X-Ray Surface: Off';
+        btn.classList.toggle('is-active', EXHIBIT_STATE.xraySurface);
+      }
+      if (EXHIBIT_STATE.xraySurface && !EXHIBIT_STATE.showWires) {
+        toggleUndersideWires();
+      } else {
+        rebuildProjectedTags();
+      }
+    }
+
+    function setCameraView(viewKey) {
+      const targetView = CAMERA_VIEWS[viewKey];
+      if (!targetView) return;
+
+      EXHIBIT_STATE.followCell = false;
+      const followBtn = document.getElementById('btn-follow-cell');
+      const followLbl = document.getElementById('label-follow-cell');
+      if (followBtn) followBtn.classList.remove('is-active');
+      if (followLbl) followLbl.textContent = 'Follow Cell: Off';
+
+      document.querySelectorAll('[id^="view-"]').forEach((b) => b.classList.remove('is-active'));
+      const activeBtn = document.getElementById(`view-${viewKey}`);
+      if (activeBtn) activeBtn.classList.add('is-active');
+
+      EXHIBIT_STATE.cameraTween = {
+        startPos: camera.position.clone(),
+        endPos: targetView.pos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: targetView.target.clone(),
+        progress: 0
+      };
+    }
+
+    function applyPreset(presetKey, silent = false) {
+      document.querySelectorAll('[id^="preset-"]').forEach((b) => b.classList.remove('is-active'));
+      const activeBtn = document.getElementById(`preset-${presetKey}`);
+      if (activeBtn) activeBtn.classList.add('is-active');
+
+      const map = {
+        wt: { tensions: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], noise: 0.22 },
+        prc2_ko: { tensions: [1.0, 1.0, 1.0, 1.0, 1.0, 0.15], noise: 0.34 },
+        pax6_oe: { tensions: [1.0, 1.9, 0.7, 0.8, 0.8, 1.1], noise: 0.20 },
+        plasticity: { tensions: [1.3, 0.9, 0.9, 0.9, 0.9, 0.45], noise: 0.78 }
+      }[presetKey];
+
+      if (!map) return;
+      map.tensions.forEach((t, idx) => {
+        GENE_PEGS[idx].tension = t;
+        const s = document.getElementById(`gene-slider-${GENE_PEGS[idx].id}`);
+        const l = document.getElementById(`gene-val-${GENE_PEGS[idx].id}`);
+        if (s) s.value = t;
+        if (l) l.textContent = `${t.toFixed(2)}×`;
+      });
+
+      const noiseSlider = document.getElementById('slider-noise');
+      if (noiseSlider) noiseSlider.value = map.noise;
+      setNoise(map.noise);
+
+      updateTerrainVertices();
+      buildContourLines();
+      buildCrestAndTroughOverlays();
+      buildUndersideRigging();
+      if (!silent) showNotice(`Applied genetic configuration: ${presetKey.toUpperCase()}`);
+    }
+
+    function buildGeneSlidersUI() {
+      const container = document.getElementById('gene-sliders-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      GENE_PEGS.forEach((peg, index) => {
+        const row = document.createElement('div');
+        row.className = 'bg-swiss-subtle p-2 rounded-[3px] border swiss-divider';
+        row.innerHTML = `
+          <div class="flex justify-between items-baseline text-[10.5px] mb-1">
+            <span class="font-mono-swiss font-semibold">${peg.code}</span>
+            <span id="gene-val-${peg.id}" class="font-mono-swiss text-swiss-sec">${peg.tension.toFixed(2)}×</span>
+          </div>
+          <input type="range" id="gene-slider-${peg.id}" class="swiss-slider" min="0.0" max="2.0" step="0.05" value="${peg.tension}"
+                 oninput="updateGeneTension(${index}, this.value)">
+          <div class="text-[9.5px] text-swiss-muted mt-0.5">${peg.role}</div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateGeneTension(pegIndex, value) {
+      const val = parseFloat(value);
+      GENE_PEGS[pegIndex].tension = val;
+      const label = document.getElementById(`gene-val-${GENE_PEGS[pegIndex].id}`);
+      if (label) label.textContent = `${val.toFixed(2)}×`;
+
+      updateTerrainVertices();
+      buildContourLines();
+      buildCrestAndTroughOverlays();
+      buildUndersideRigging();
+    }
+
+    function setNoise(value) {
+      EXHIBIT_STATE.noise = parseFloat(value);
+      const el = document.getElementById('readout-noise');
+      if (el) el.textContent = EXHIBIT_STATE.noise.toFixed(2);
+    }
+
+    function setViscosity(value) {
+      EXHIBIT_STATE.damping = parseFloat(value);
+      const el = document.getElementById('readout-viscosity');
+      if (el) el.textContent = EXHIBIT_STATE.damping.toFixed(3);
+    }
+
+    function setGravity(value) {
+      EXHIBIT_STATE.gravityScale = parseFloat(value);
+      const el = document.getElementById('readout-gravity');
+      if (el) el.textContent = `${EXHIBIT_STATE.gravityScale.toFixed(2)}×`;
+    }
+
+    function selectTrackedCell(id) {
+      EXHIBIT_STATE.trackedCellId = id;
+      const cell = getSelectedCell();
+      updatePinButtonUI(cell);
+      updateReadouts();
+    }
+
+    function cycleSelectedCell(dir) {
+      if (cellSpheres.length === 0) return;
+      const currentIdx = cellSpheres.findIndex((c) => c.id === EXHIBIT_STATE.trackedCellId);
+      const nextIdx = (currentIdx + dir + cellSpheres.length) % cellSpheres.length;
+      selectTrackedCell(cellSpheres[nextIdx].id);
+      showNotice(`Selected Cell #${cellSpheres[nextIdx].id} (${cellSpheres[nextIdx].cloneName})`);
+    }
+
+    function toggleFollowCell() {
+      EXHIBIT_STATE.followCell = !EXHIBIT_STATE.followCell;
+      const btn = document.getElementById('btn-follow-cell');
+      const lbl = document.getElementById('label-follow-cell');
+      if (btn) btn.classList.toggle('is-active', EXHIBIT_STATE.followCell);
+      if (lbl) lbl.textContent = EXHIBIT_STATE.followCell ? 'Follow Cell: On' : 'Follow Cell: Off';
+      showNotice(EXHIBIT_STATE.followCell ? 'Camera tracking selected cell' : 'Camera free-orbit restored');
+    }
+
+    /**
+     * Left-Panel Interactive Chapter 2 Lessons (Synced with the 6-Step Tour)
+     */
+    function runGuidedLesson(lessonId) {
+      document.querySelectorAll('[id^="lesson-"]').forEach((el) => el.classList.remove('is-active'));
+      const activeBtn = document.getElementById(`lesson-${lessonId}`);
+      if (activeBtn) activeBtn.classList.add('is-active');
+
+      const box = document.getElementById('lesson-box');
+      if (!box) return;
+
+      if (lessonId === 'canalization') {
+        EXHIBIT_STATE.demoActive = true;
+        EXHIBIT_STATE.demoPaused = true;
+        EXHIBIT_STATE.demoHidden = false;
+        applyDemoStep(1);
+        box.innerHTML = '<strong>I. Chreodes &amp; Canalization (Ch. 2):</strong> Waddington defines a <em>chreode</em> as a canalized developmental trajectory stabilized by <em>homeorhesis</em>. Steep valley walls buffer moderate noise and restore perturbed cells back onto their normal developmental course.';
+      } else if (lessonId === 'competence') {
+        EXHIBIT_STATE.demoActive = true;
+        EXHIBIT_STATE.demoPaused = true;
+        EXHIBIT_STATE.demoHidden = false;
+        applyDemoStep(2);
+        box.innerHTML = '<strong>II. Competence &amp; Bifurcation (Ch. 2):</strong> At a saddle point before a dividing ridge (dashed red), a cell is <em>competent</em> to respond to inductive cues. Small lateral pushes right now permanently switch which valley trough (blue) it enters.';
+      } else if (lessonId === 'assimilation') {
+        EXHIBIT_STATE.demoActive = true;
+        EXHIBIT_STATE.demoPaused = true;
+        EXHIBIT_STATE.demoHidden = false;
+        applyDemoStep(3);
+        box.innerHTML = '<strong>III. Gene Pegs &amp; Epistasis (Fig. 5):</strong> Waddington’s underside diagram shows valleys are pulled down by guy-wires anchored to cross-linked gene loci. Pulling <strong>PAX6</strong> or lowering <strong>PRC2</strong> reshapes the landscape and shifts population fate ratios.';
+      } else if (lessonId === 'reprogramming') {
+        EXHIBIT_STATE.demoActive = true;
+        EXHIBIT_STATE.demoPaused = true;
+        EXHIBIT_STATE.demoHidden = false;
+        applyDemoStep(5);
+        box.innerHTML = '<strong>IV. Dedifferentiation &amp; OSKM Reprogramming:</strong> While normal development rolls downhill along <code>-∇V</code>, Yamanaka factors supply energy to overcome epigenetic barriers and drive committed cells back uphill to pluripotency.';
+      }
+      updateRestoreDock();
+    }
+
+    /**
+     * Build 3D Specimen Labels for Terrain Features & Underside Moving Gene Pegs / Guy-Wires
+     */
+    function rebuildProjectedTags() {
+      const layer = document.getElementById('labels-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      projectedTagElements = [];
+      dynamicCellTagPool = [];
+
+      const cfg = LANDSCAPE_MODELS[EXHIBIT_STATE.model];
+      const tagSpecs = [
+        { text: cfg.summitLabel, x: cfg.spawn.x, z: cfg.spawn.z, yOffset: 0.65, kind: 'basin' },
+        ...cfg.fates.map((f) => ({
+          text: f.name,
+          x: f.x,
+          z: f.z,
+          yOffset: 0.55,
+          kind: 'basin'
+        }))
+      ];
+
+      // Add key morphological landmarks per model (Chreodes, Bifurcation Saddle, Barrier Crest)
+      if (EXHIBIT_STATE.model === 'classic') {
+        tagSpecs.push(
+          { text: 'Primary Bifurcation (Competence Saddle)', x: 0.0, z: -5.4, yOffset: 0.55, kind: 'feature' },
+          { text: 'Epigenetic Barrier Crest', x: 0.0, z: 3.8, yOffset: 0.55, kind: 'feature' },
+          { text: 'Chreode Trough (Left)', x: -6.4, z: -0.5, yOffset: 0.45, kind: 'feature' },
+          { text: 'Chreode Trough (Right)', x: 6.4, z: -0.5, yOffset: 0.45, kind: 'feature' }
+        );
+      } else if (EXHIBIT_STATE.model === 'niche') {
+        tagSpecs.push(
+          { text: 'Asymmetric Niche Threshold', x: -1.8, z: -8.5, yOffset: 0.55, kind: 'feature' }
+        );
+      } else if (EXHIBIT_STATE.model === 'pitchfork') {
+        tagSpecs.push(
+          { text: 'Pitchfork Saddle Point', x: 0.0, z: -2.0, yOffset: 0.55, kind: 'feature' },
+          { text: 'Central Barrier Ridge', x: 0.0, z: 5.5, yOffset: 0.55, kind: 'feature' }
+        );
+      } else if (EXHIBIT_STATE.model === 'crater') {
+        tagSpecs.push(
+          { text: 'Epigenetic Barrier Ring', x: 0.0, z: -5.4, yOffset: 0.55, kind: 'feature' }
+        );
+      }
+
+      // Add labels for underside moving/tensioned Gene Pegs & Epistatic Guy-Wires
+      const showAllPegs = EXHIBIT_STATE.model === 'classic';
+      const pegsToLabel = showAllPegs ? GENE_PEGS : [GENE_PEGS[5]];
+      pegsToLabel.forEach((peg, idx) => {
+        tagSpecs.push({
+          text: `Peg: ${peg.code}`,
+          x: peg.x,
+          z: peg.z,
+          fixedY: SURFACE.basePlateY + 1.15,
+          kind: 'peg',
+          pegIndex: showAllPegs ? idx : 5
+        });
+      });
+
+      if (showAllPegs) {
+        tagSpecs.push({
+          text: 'Epistatic Guy-Wires (Fig. 5)',
+          x: -3.6,
+          z: 5.8,
+          fixedY: SURFACE.basePlateY + 0.9,
+          kind: 'peg'
+        });
+      }
+
+      tagSpecs.forEach((spec) => {
+        const el = document.createElement('div');
+        el.className = `museum-tag ${spec.kind === 'peg' ? 'tag-peg' : spec.kind === 'feature' ? 'tag-feature' : ''}`;
+        el.textContent = spec.text;
+        layer.appendChild(el);
+        projectedTagElements.push({ el, spec });
+      });
+
+      // Pre-create reusable label tags for active/moving cell spheres
+      for (let i = 0; i < 6; i++) {
+        const cellTag = document.createElement('div');
+        cellTag.className = 'museum-tag tag-cell';
+        cellTag.style.display = 'none';
+        layer.appendChild(cellTag);
+        dynamicCellTagPool.push(cellTag);
+      }
+    }
+
+    function projectWorldToScreen(worldPos) {
+      const projected = worldPos.clone().project(camera);
+      if (projected.z > 1) return null;
+      return {
+        x: (projected.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-projected.y * 0.5 + 0.5) * window.innerHeight
+      };
+    }
+
+    function updateProjectedTags() {
+      if (!EXHIBIT_STATE.showLabels) return;
+      if (projectedTagElements.length === 0) rebuildProjectedTags();
+
+      const cameraBelow = camera.position.y < -0.5;
+      const pegsVisible = EXHIBIT_STATE.showWires && (EXHIBIT_STATE.xraySurface || cameraBelow);
+
+      projectedTagElements.forEach(({ el, spec }) => {
+        if (spec.kind === 'peg') {
+          if (!pegsVisible) {
+            el.style.display = 'none';
+            return;
+          }
+          if (typeof spec.pegIndex === 'number') {
+            const peg = GENE_PEGS[spec.pegIndex];
+            el.textContent = `Peg: ${peg.code} (${peg.tension.toFixed(1)}×)`;
+          }
+        }
+
+        const worldY = typeof spec.fixedY === 'number'
+          ? spec.fixedY
+          : evaluatePotential(spec.x, spec.z) + spec.yOffset;
+        const screen = projectWorldToScreen(new THREE.Vector3(spec.x, worldY, spec.z));
+        if (!screen) {
+          el.style.display = 'none';
+          return;
+        }
+        el.style.display = 'block';
+        el.style.left = `${screen.x}px`;
+        el.style.top = `${screen.y}px`;
+      });
+
+      // Label moving / tracked / hovered cell spheres dynamically
+      const labeledCells = [];
+      const tracked = getSelectedCell();
+      if (tracked) labeledCells.push(tracked);
+
+      if (EXHIBIT_STATE.hoveredCellId && EXHIBIT_STATE.hoveredCellId !== tracked?.id) {
+        const hovered = cellSpheres.find((c) => c.id === EXHIBIT_STATE.hoveredCellId);
+        if (hovered) labeledCells.push(hovered);
+      }
+
+      // Also label up to 2 fastest-moving cells so moving parts are clearly identified
+      const movingSorted = cellSpheres
+        .filter((c) => !labeledCells.includes(c) && Math.hypot(c.vx, c.vz) > 0.25)
+        .sort((a, b) => Math.hypot(b.vx, b.vz) - Math.hypot(a.vx, a.vz));
+      for (let i = 0; i < Math.min(2, movingSorted.length); i++) {
+        labeledCells.push(movingSorted[i]);
+      }
+
+      dynamicCellTagPool.forEach((tagEl, idx) => {
+        const cell = labeledCells[idx];
+        if (!cell) {
+          tagEl.style.display = 'none';
+          return;
+        }
+        const surfaceY = evaluatePotential(cell.x, cell.z);
+        const screen = projectWorldToScreen(new THREE.Vector3(cell.x, surfaceY + cell.radius * 2 + 0.42, cell.z));
+        if (!screen) {
+          tagEl.style.display = 'none';
+          return;
+        }
+        const fate = classifyCellFate(cell);
+        const stateSuffix = EXHIBIT_STATE.oskmPulseTimer > 0
+          ? '↑ Reprogramming'
+          : cell.pinned
+            ? 'Pinned'
+            : fate.label;
+        tagEl.textContent = `Cell #${cell.id} • ${stateSuffix}`;
+        tagEl.style.display = 'block';
+        tagEl.style.left = `${screen.x}px`;
+        tagEl.style.top = `${screen.y}px`;
+      });
+    }
+
+    function setupPointerInteraction(domElement) {
+      let downPos = { x: 0, y: 0 };
+
+      domElement.addEventListener('pointermove', (e) => {
+        if (activeDragState || activeResizeState) return;
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const cellMeshes = cellSpheres.map((c) => c.mesh);
+        const cellHits = raycaster.intersectObjects(cellMeshes, false);
+        if (cellHits.length > 0) {
+          const found = cellSpheres.find((c) => c.mesh === cellHits[0].object);
+          EXHIBIT_STATE.hoveredCellId = found ? found.id : null;
+          domElement.style.cursor = 'pointer';
+        } else {
+          EXHIBIT_STATE.hoveredCellId = null;
+          domElement.style.cursor = 'default';
+        }
+      });
+
+      domElement.addEventListener('pointerdown', (e) => {
+        downPos = { x: e.clientX, y: e.clientY };
+      });
+
+      domElement.addEventListener('pointerup', (e) => {
+        const moveDist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+        if (moveDist > 6) return;
+
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        const cellMeshes = cellSpheres.map((c) => c.mesh);
+        const cellHits = raycaster.intersectObjects(cellMeshes, false);
+        if (cellHits.length > 0) {
+          const hitMesh = cellHits[0].object;
+          const found = cellSpheres.find((c) => c.mesh === hitMesh);
+          if (found) {
+            selectTrackedCell(found.id);
+            showNotice(`Selected Cell #${found.id} (${found.cloneName}) — use WASD or Left Controller`);
+            return;
+          }
+        }
+
+        const hits = raycaster.intersectObject(terrainMesh, false);
+        if (hits.length > 0) {
+          const pt = hits[0].point;
+          const newCell = spawnCellAt(pt.x, pt.z);
+          selectTrackedCell(newCell.id);
+          showNotice(`Placed Cell #${newCell.id} at (${pt.x.toFixed(1)}, ${pt.z.toFixed(1)})`);
+        }
+      });
+    }
+
+    function setupKeyboardControls() {
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        const step = 1.6;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          nudgeSelectedCell(-step, 0);
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          nudgeSelectedCell(step, 0);
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          nudgeSelectedCell(0, -step);
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          nudgeSelectedCell(0, step);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          divideSelectedCell();
+        }
+      });
+    }
+
+    /**
+     * Make All Controlling Panels Freely Draggable & Viewport-Clamped
+     */
+    function makeElementDraggable(panelEl, handleEl) {
+      if (!panelEl || !handleEl) return;
+
+      handleEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        e.preventDefault();
+
+        const rect = panelEl.getBoundingClientRect();
+        panelEl.style.left = `${rect.left}px`;
+        panelEl.style.top = `${rect.top}px`;
+        panelEl.style.right = 'auto';
+        panelEl.style.bottom = 'auto';
+        panelEl.classList.add('is-dragging');
+
+        activeDragState = {
+          panelEl,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top
+        };
+      });
+    }
+
+    function makeElementResizable(panelEl, resizeEl, minWidth = 240, minHeight = 140) {
+      if (!panelEl || !resizeEl) return;
+
+      resizeEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const rect = panelEl.getBoundingClientRect();
+        panelEl.style.left = `${rect.left}px`;
+        panelEl.style.top = `${rect.top}px`;
+        panelEl.style.width = `${rect.width}px`;
+        panelEl.style.height = `${rect.height}px`;
+        panelEl.style.maxWidth = 'calc(100vw - 16px)';
+        panelEl.style.right = 'auto';
+        panelEl.style.bottom = 'auto';
+        panelEl.classList.add('is-dragging');
+
+        activeResizeState = {
+          panelEl,
+          startX: e.clientX,
+          startY: e.clientY,
+          startWidth: rect.width,
+          startHeight: rect.height,
+          minWidth,
+          minHeight
+        };
+      });
+    }
+
+    function setupDraggablePanels() {
+      makeElementDraggable(document.getElementById('left-drawer'), document.getElementById('left-drag-handle'));
+      makeElementDraggable(document.getElementById('inspector-drawer'), document.getElementById('right-drag-handle'));
+      makeElementDraggable(document.getElementById('demo-callout'), document.getElementById('demo-drag-handle'));
+      makeElementDraggable(document.getElementById('bottom-control-bar'), document.getElementById('bottom-drag-handle'));
+
+      makeElementResizable(document.getElementById('left-drawer'), document.getElementById('left-resize-handle'), 250, 180);
+      makeElementResizable(document.getElementById('inspector-drawer'), document.getElementById('right-resize-handle'), 250, 180);
+      makeElementResizable(document.getElementById('demo-callout'), document.getElementById('demo-resize-handle'), 310, 165);
+      makeElementResizable(document.getElementById('bottom-control-bar'), document.getElementById('bottom-resize-handle'), 280, 44);
+
+      window.addEventListener('pointermove', (e) => {
+        if (activeResizeState) {
+          const { panelEl, startX, startY, startWidth, startHeight, minWidth, minHeight } = activeResizeState;
+          const rect = panelEl.getBoundingClientRect();
+          const maxW = Math.max(minWidth, window.innerWidth - rect.left - 8);
+          const maxH = Math.max(minHeight, window.innerHeight - rect.top - 8);
+          const nextW = Math.min(maxW, Math.max(minWidth, startWidth + (e.clientX - startX)));
+          const nextH = Math.min(maxH, Math.max(minHeight, startHeight + (e.clientY - startY)));
+          panelEl.style.width = `${nextW}px`;
+          panelEl.style.height = `${nextH}px`;
+          return;
+        }
+        if (!activeDragState) return;
+        const { panelEl, offsetX, offsetY } = activeDragState;
+        const rect = panelEl.getBoundingClientRect();
+        const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+        const nextLeft = Math.min(maxLeft, Math.max(8, e.clientX - offsetX));
+        const nextTop = Math.min(maxTop, Math.max(8, e.clientY - offsetY));
+        panelEl.style.left = `${nextLeft}px`;
+        panelEl.style.top = `${nextTop}px`;
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (activeResizeState) {
+          activeResizeState.panelEl.classList.remove('is-dragging');
+          activeResizeState = null;
+        }
+        if (activeDragState) {
+          activeDragState.panelEl.classList.remove('is-dragging');
+          activeDragState = null;
+        }
+      });
+    }
+
+    function clampAllPanelsToViewport() {
+      ['left-drawer', 'inspector-drawer', 'demo-callout', 'bottom-control-bar'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden')) return;
+        const rect = el.getBoundingClientRect();
+        const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+        if (rect.left > maxLeft || rect.left < 8) {
+          el.style.left = `${Math.min(maxLeft, Math.max(8, rect.left))}px`;
+          el.style.right = 'auto';
+        }
+        if (rect.top > maxTop || rect.top < 8) {
+          el.style.top = `${Math.min(maxTop, Math.max(8, rect.top))}px`;
+          el.style.bottom = 'auto';
+        }
+      });
+    }
+
+    function updateRestoreDock() {
+      const leftHidden = document.getElementById('left-drawer')?.classList.contains('hidden');
+      const rightHidden = document.getElementById('inspector-drawer')?.classList.contains('hidden');
+      const bottomHidden = document.getElementById('bottom-control-bar')?.classList.contains('hidden');
+      const demoHidden = EXHIBIT_STATE.demoActive && EXHIBIT_STATE.demoHidden;
+
+      document.getElementById('restore-left')?.classList.toggle('hidden', !leftHidden);
+      document.getElementById('restore-right')?.classList.toggle('hidden', !rightHidden);
+      document.getElementById('restore-bottom')?.classList.toggle('hidden', !bottomHidden);
+      document.getElementById('restore-demo')?.classList.toggle('hidden', !demoHidden);
+
+      const anyHidden = Boolean(leftHidden || rightHidden || bottomHidden || demoHidden);
+      document.getElementById('btn-restore-all')?.classList.toggle('hidden', !anyHidden);
+    }
+
+    function restoreAllPanels() {
+      toggleLeftDrawer(true);
+      toggleDrawer(true);
+      toggleBottomBar(true);
+      if (EXHIBIT_STATE.demoActive) {
+        toggleDemoVisibility(true);
+      }
+      clampAllPanelsToViewport();
+      showNotice('All controlling menus restored');
+    }
+
+    function toggleDrawer(forceState) {
+      const drawer = document.getElementById('inspector-drawer');
+      const btn = document.getElementById('btn-drawer');
+      if (!drawer) return;
+      const shouldShow = typeof forceState === 'boolean' ? forceState : drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !shouldShow);
+      if (btn) btn.classList.toggle('is-active', shouldShow);
+      updateRestoreDock();
+    }
+
+    function toggleLeftDrawer(forceState) {
+      const drawer = document.getElementById('left-drawer');
+      const btn = document.getElementById('btn-left-drawer');
+      if (!drawer) return;
+      const shouldShow = typeof forceState === 'boolean' ? forceState : drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !shouldShow);
+      if (btn) btn.classList.toggle('is-active', shouldShow);
+      updateRestoreDock();
+    }
+
+    function toggleBottomBar(forceState) {
+      const bar = document.getElementById('bottom-control-bar');
+      if (!bar) return;
+      const shouldShow = typeof forceState === 'boolean' ? forceState : bar.classList.contains('hidden');
+      bar.classList.toggle('hidden', !shouldShow);
+      updateRestoreDock();
+    }
+
+    function toggleDemoVisibility(forceVisible) {
+      if (!EXHIBIT_STATE.demoActive) return;
+      EXHIBIT_STATE.demoHidden = typeof forceVisible === 'boolean' ? !forceVisible : !EXHIBIT_STATE.demoHidden;
+      renderDemoStepUI();
+      updateRestoreDock();
+      if (EXHIBIT_STATE.demoHidden) {
+        showNotice('Chapter 2 Guide hidden — click "+ Ch. 2 Guide" at top-left to restore');
+      }
+    }
+
+    function showNotice(msg) {
+      const box = document.getElementById('swiss-notice');
+      const text = document.getElementById('swiss-notice-text');
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      if (noticeTimer) clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2600);
+    }
+
+    /**
+     * Interactive Chapter 2 Demonstration Controller with Inline Experiment Buttons
+     */
+    function renderDemoStepUI() {
+      const card = document.getElementById('demo-callout');
+      const btn = document.getElementById('btn-live-demo');
+      const labelBtn = document.getElementById('label-live-demo');
+      const pauseBtn = document.getElementById('btn-demo-pause');
+      if (!card || !btn || !labelBtn) return;
+
+      if (!EXHIBIT_STATE.demoActive) {
+        card.classList.add('hidden');
+        btn.classList.remove('is-active');
+        labelBtn.textContent = 'Chapter 2 Demo';
+        updateRestoreDock();
+        return;
+      }
+
+      card.classList.toggle('hidden', EXHIBIT_STATE.demoHidden);
+      btn.classList.add('is-active');
+      labelBtn.textContent = 'Stop Demo';
+      updateRestoreDock();
+
+      const total = LIVE_DEMO_STEPS.length;
+      const idx = Math.max(0, Math.min(total - 1, EXHIBIT_STATE.demoStepIndex));
+      const step = LIVE_DEMO_STEPS[idx];
+
+      document.getElementById('demo-step-badge').textContent = `Chapter 2 Guide • Step ${idx + 1} / ${total}`;
+      document.getElementById('demo-callout-title').textContent = step.label;
+      document.getElementById('demo-callout-focus').textContent = step.focus;
+      document.getElementById('demo-callout-body').textContent = step.body;
+
+      const noteEl = document.getElementById('demo-callout-note');
+      if (noteEl) noteEl.textContent = step.note || '';
+
+      const actionsEl = document.getElementById('demo-callout-actions');
+      if (actionsEl) {
+        actionsEl.innerHTML = '';
+        (step.actions || []).forEach((act) => {
+          const actionBtn = document.createElement('button');
+          actionBtn.className = 'swiss-action-pill';
+          actionBtn.textContent = act.text;
+          actionBtn.onclick = act.fn;
+          actionsEl.appendChild(actionBtn);
+        });
+      }
+
+      for (let i = 0; i < total; i++) {
+        const pill = document.getElementById(`step-pill-${i}`);
+        if (pill) {
+          pill.style.backgroundColor = i === idx ? 'var(--text-primary)' : 'var(--bg-subtle)';
+        }
+      }
+
+      if (pauseBtn) {
+        pauseBtn.textContent = EXHIBIT_STATE.demoPaused ? 'Resume' : 'Pause';
+        pauseBtn.classList.toggle('is-active', EXHIBIT_STATE.demoPaused);
+      }
+
+      const stepFrac = Math.min(1, EXHIBIT_STATE.demoStepElapsed / step.duration);
+      const overallPct = ((idx + stepFrac) / total) * 100;
+      document.getElementById('demo-progress-bar').style.width = `${overallPct.toFixed(1)}%`;
+    }
+
+    function applyDemoStep(index) {
+      const total = LIVE_DEMO_STEPS.length;
+      EXHIBIT_STATE.demoStepIndex = ((index % total) + total) % total;
+      EXHIBIT_STATE.demoStepElapsed = 0;
+      renderDemoStepUI();
+
+      try {
+        LIVE_DEMO_STEPS[EXHIBIT_STATE.demoStepIndex].setup();
+      } catch (err) {
+        console.error('Demo step error:', err);
+        showNotice('Demo step encountered an error; continuing.');
+      }
+    }
+
+    function jumpToDemoStep(index) {
+      EXHIBIT_STATE.demoActive = true;
+      EXHIBIT_STATE.demoPaused = true;
+      EXHIBIT_STATE.demoHidden = false;
+      applyDemoStep(index);
+    }
+
+    function startLiveDemo() {
+      EXHIBIT_STATE.demoActive = true;
+      EXHIBIT_STATE.demoPaused = false;
+      EXHIBIT_STATE.demoHidden = false;
+      applyDemoStep(0);
+    }
+
+    function stopLiveDemo() {
+      EXHIBIT_STATE.demoActive = false;
+      EXHIBIT_STATE.demoPaused = false;
+      EXHIBIT_STATE.demoHidden = false;
+      EXHIBIT_STATE.demoStepElapsed = 0;
+      renderDemoStepUI();
+      showNotice('Chapter 2 walkthrough closed');
+    }
+
+    function toggleLiveDemo() {
+      if (EXHIBIT_STATE.demoActive) {
+        stopLiveDemo();
+      } else {
+        startLiveDemo();
+      }
+    }
+
+    function togglePauseDemo() {
+      if (!EXHIBIT_STATE.demoActive) return;
+      EXHIBIT_STATE.demoPaused = !EXHIBIT_STATE.demoPaused;
+      renderDemoStepUI();
+    }
+
+    function nextDemoStep() {
+      if (!EXHIBIT_STATE.demoActive) {
+        startLiveDemo();
+        return;
+      }
+      EXHIBIT_STATE.demoPaused = false;
+      applyDemoStep(EXHIBIT_STATE.demoStepIndex + 1);
+    }
+
+    function prevDemoStep() {
+      if (!EXHIBIT_STATE.demoActive) {
+        startLiveDemo();
+        return;
+      }
+      EXHIBIT_STATE.demoPaused = false;
+      applyDemoStep(EXHIBIT_STATE.demoStepIndex - 1);
+    }
+
+    function stepLiveDemo(dt) {
+      if (!EXHIBIT_STATE.demoActive || EXHIBIT_STATE.demoPaused) return;
+      const step = LIVE_DEMO_STEPS[EXHIBIT_STATE.demoStepIndex];
+      if (!step) return;
+
+      EXHIBIT_STATE.demoStepElapsed += Math.min(dt, 0.1);
+      if (EXHIBIT_STATE.demoStepElapsed >= step.duration) {
+        if (EXHIBIT_STATE.demoStepIndex + 1 < LIVE_DEMO_STEPS.length) {
+          applyDemoStep(EXHIBIT_STATE.demoStepIndex + 1);
+        } else {
+          EXHIBIT_STATE.demoPaused = true;
+          renderDemoStepUI();
+          showNotice('Chapter 2 tour finished — explore freely or click any step pill');
+          return;
+        }
+      }
+
+      const stepFrac = Math.min(1, EXHIBIT_STATE.demoStepElapsed / step.duration);
+      const overallPct = ((EXHIBIT_STATE.demoStepIndex + stepFrac) / LIVE_DEMO_STEPS.length) * 100;
+      const bar = document.getElementById('demo-progress-bar');
+      if (bar) bar.style.width = `${overallPct.toFixed(1)}%`;
+    }
+
+    function verifySimulationHealth() {
+      try {
+        const y0 = evaluatePotential(0, -10);
+        const y1 = evaluatePotential(0, 10);
+        const grad = evaluateGradient(0, 0);
+        const ok =
+          Number.isFinite(y0) &&
+          Number.isFinite(y1) &&
+          Number.isFinite(grad.dVdx) &&
+          Number.isFinite(grad.dVdz) &&
+          Array.isArray(cellSpheres) &&
+          cellSpheres.length > 0;
+        if (!ok) {
+          console.warn('Simulation health check reported unexpected state.');
+        }
+      } catch (e) {
+        console.error('Simulation health check failed:', e);
+      }
+    }
+
+    let lastFrameTime = performance.now();
+    let frameCounter = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      const dt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+
+      stepLiveDemo(dt);
+
+      if (EXHIBIT_STATE.cameraTween) {
+        const tw = EXHIBIT_STATE.cameraTween;
+        tw.progress = Math.min(1, tw.progress + dt * 2.2);
+        const ease = 1 - Math.pow(1 - tw.progress, 3);
+        camera.position.lerpVectors(tw.startPos, tw.endPos, ease);
+        controls.target.lerpVectors(tw.startTarget, tw.endTarget, ease);
+        if (tw.progress >= 1) EXHIBIT_STATE.cameraTween = null;
+      }
+
+      stepCells(dt);
+
+      if (EXHIBIT_STATE.followCell) {
+        const tracked = getSelectedCell();
+        if (tracked) {
+          const sy = evaluatePotential(tracked.x, tracked.z);
+          controls.target.lerp(new THREE.Vector3(tracked.x, sy, tracked.z), 0.12);
+        }
+      }
+
+      controls.update();
+      updateProjectedTags();
+
+      frameCounter++;
+      if (frameCounter % 10 === 0) {
+        updateReadouts();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      clampAllPanelsToViewport();
+    });
+
+    window.onload = function () {
+      init();
+      verifySimulationHealth();
+      // Launch directly into Step 1 of the interactive Chapter 2 demonstration
+      startLiveDemo();
+      animate();
+    };
+  </script>
+</body>
+</html>
