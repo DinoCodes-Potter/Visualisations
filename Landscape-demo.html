@@ -567,10 +567,11 @@
 
         <div id="telemetry-bars" class="grid grid-cols-1 gap-1 text-[10.5px] font-mono-swiss bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider">
           <div class="flex justify-between"><span id="fate-label-0">Pluripotent Summit</span><span id="stat-0">100%</span></div>
-          <div class="flex justify-between"><span id="fate-label-1">Nerve (Ectoderm)</span><span id="stat-1">0%</span></div>
-          <div class="flex justify-between"><span id="fate-label-2">Muscle (Mesoderm)</span><span id="stat-2">0%</span></div>
-          <div class="flex justify-between"><span id="fate-label-3">Liver (Endoderm)</span><span id="stat-3">0%</span></div>
-          <div class="flex justify-between"><span id="fate-label-4">Blood (Hematopoietic)</span><span id="stat-4">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-1">Neuron (Ectoderm)</span><span id="stat-1">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-2">Epidermis (Ectoderm)</span><span id="stat-2">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-3">Muscle (Mesoderm)</span><span id="stat-3">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-4">Liver (Endoderm)</span><span id="stat-4">0%</span></div>
+          <div class="flex justify-between"><span id="fate-label-5">Canalizing (committed, in transit)</span><span id="stat-5">0%</span></div>
         </div>
       </div>
 
@@ -639,7 +640,7 @@
           </button>
         </div>
         <p id="model-description" class="text-[10px] text-swiss-sec mt-1.5 leading-snug bg-swiss-subtle p-2 rounded-[3px] border swiss-divider">
-          Authentic 1957 bifurcating chreodes channeling pluripotent cells into Nerve, Muscle, Liver, and Blood fates, tensioned by cross-linked underside gene pegs.
+          Authentic 1957 bifurcating chreodes channeling pluripotent cells into Neuron, Epidermis, Muscle, and Liver fates (ectoderm and mesendoderm lineages split first), tensioned by cross-linked underside gene pegs.
         </p>
       </div>
 
@@ -978,12 +979,12 @@
             fn: () => applyPreset('pax6_oe')
           },
           {
-            text: 'Pull GATA1 (Blood Fate)',
+            text: 'Pull HNF4A (Liver Fate)',
             fn: () => {
               updateGeneTension(4, 1.9);
-              const s = document.getElementById('gene-slider-gata1');
+              const s = document.getElementById('gene-slider-hnf4a');
               if (s) s.value = 1.9;
-              showNotice('Increased GATA1 guy-wire tension');
+              showNotice('Increased HNF4A guy-wire tension');
             }
           },
           {
@@ -1002,7 +1003,7 @@
           addCells(12);
           if (cellSpheres.length > 0) selectTrackedCell(cellSpheres[0].id);
         },
-        body: 'In Chapter 2’s famous underside diagram (Fig. 5), valleys are not rigid molds—they are pulled down by guy-wires anchored to interacting gene loci (OCT4/SOX2, PAX6, MYOD1, SOX17, GATA1, PRC2). Cross-links represent epistasis: pulling PAX6 deepens the left ectoderm valley and shifts population fate ratios.'
+        body: 'In Chapter 2’s famous underside diagram (Fig. 5), valleys are not rigid molds—they are pulled down by guy-wires anchored to interacting gene loci (OCT4/SOX2, PAX6, TP63, MYOD1, HNF4A, PRC2). Cross-links represent epistasis: pulling PAX6 deepens the left ectoderm valley and shifts population fate ratios.'
       },
       {
         label: '5. Mitosis, Ridge Hopping & Alternative Topographies',
@@ -1123,9 +1124,9 @@
         ]
       },
       {
-        id: 'myod1',
-        code: 'MYOD1',
-        role: 'Pulls left-inner valley toward myogenic commitment',
+        id: 'tp63',
+        code: 'TP63',
+        role: 'Pulls left-inner ectoderm valley toward epidermal fate',
         x: -3.2,
         z: 6.5,
         tension: 1.0,
@@ -1136,9 +1137,9 @@
         ]
       },
       {
-        id: 'sox17',
-        code: 'SOX17',
-        role: 'Shapes right-inner endoderm valley toward hepatic fate',
+        id: 'myod1',
+        code: 'MYOD1',
+        role: 'Pulls right-inner mesoderm valley toward myogenic commitment',
         x: 3.2,
         z: 6.5,
         tension: 1.0,
@@ -1149,9 +1150,9 @@
         ]
       },
       {
-        id: 'gata1',
-        code: 'GATA1',
-        role: 'Deepens right outer chreode toward hematopoietic fate',
+        id: 'hnf4a',
+        code: 'HNF4A / FOXA2',
+        role: 'Deepens right outer endoderm chreode toward hepatic fate',
         x: 7.2,
         z: 5.5,
         tension: 1.0,
@@ -1187,14 +1188,14 @@
     const LANDSCAPE_MODELS = {
       classic: {
         title: 'Waddington 1957 (Fig. 4 & 5)',
-        description: 'Authentic 1957 bifurcating chreodes channeling pluripotent cells into Nerve, Muscle, Liver, and Blood fates, tensioned by cross-linked underside gene pegs.',
+        description: 'Authentic 1957 bifurcating chreodes channeling pluripotent cells into Neuron, Epidermis, Muscle, and Liver fates (ectoderm and mesendoderm lineages split first), tensioned by cross-linked underside gene pegs.',
         summitLabel: 'Pluripotent Summit',
         spawn: { x: 0.0, z: -11.5 },
         fates: [
-          { name: 'Nerve (Ectoderm)', x: -9.6, z: 10.2 },
-          { name: 'Muscle (Mesoderm)', x: -3.2, z: 10.2 },
-          { name: 'Liver (Endoderm)', x: 3.2, z: 10.2 },
-          { name: 'Blood (Hematopoietic)', x: 9.6, z: 10.2 }
+          { name: 'Neuron (Ectoderm)', x: -9.6, z: 10.2 },
+          { name: 'Epidermis (Ectoderm)', x: -3.2, z: 10.2 },
+          { name: 'Muscle (Mesoderm)', x: 3.2, z: 10.2 },
+          { name: 'Liver (Endoderm)', x: 9.6, z: 10.2 }
         ]
       },
       niche: {
@@ -1271,15 +1272,21 @@
         const sigma = 2.75 - 0.88 * w1 - 0.34 * w2;
         const depth = 1.9 + 1.25 * w1 + 0.72 * w2;
 
-        const v1 = depth * gaussian(x, z, cLeft - offset2, z, sigma, 999);
-        const v2 = depth * gaussian(x, z, cLeft + offset2, z, sigma, 999);
-        const v3 = depth * gaussian(x, z, cRight - offset2, z, sigma, 999);
-        const v4 = depth * gaussian(x, z, cRight + offset2, z, sigma, 999);
-
-        const wall = 0.0028 * Math.pow(Math.abs(x), 3.15);
+        // p-norm "soft max" of the four wells instead of a plain sum. Wells that coincide before a
+        // fork now merge into ONE valley (not 4x depth), and ridges still form when they separate.
+        const VALLEY_P = 10;
+        const gs = [
+          gaussian(x, z, cLeft - offset2, z, sigma, 999),
+          gaussian(x, z, cLeft + offset2, z, sigma, 999),
+          gaussian(x, z, cRight - offset2, z, sigma, 999),
+          gaussian(x, z, cRight + offset2, z, sigma, 999)
+        ];
+        const valleyCut = depth * Math.pow(gs.reduce((acc, g) => acc + Math.pow(g, VALLEY_P), 0), 1 / VALLEY_P);
+        // Side walls only near the edge; the old |x|^3.15 term made the outer valleys ~3.6 units shallower than the inner ones
+        const wall = 0.9 * Math.pow(Math.max(0, Math.abs(x) - 10.3), 2);
         const rimBack = 2.0 * Math.exp(-Math.pow((z + 13.8) / 1.4, 2));
         const basinStop = 1.4 * smoothstep(11.6, 14.0, z);
-        y = slope + wall + rimBack + basinStop - (v1 + v2 + v3 + v4);
+        y = slope + wall + rimBack + basinStop - valleyCut;
 
         // Coupled Gene Regulatory Network (Peg & Guy-Wire Deformations)
         for (let i = 0; i < GENE_PEGS.length; i++) {
@@ -1326,10 +1333,10 @@
         const caldera = -2.2 * Math.exp(-Math.pow(r / 3.4, 2));
         const barrierRing = 2.55 * Math.exp(-Math.pow((r - 5.4) / 1.75, 2));
         const outerBasins =
-          -2.5 * gaussian(x, z, -8.6, -8.6, 3.1, 3.1) -
-          -2.5 * gaussian(x, z, 8.6, -8.6, 3.1, 3.1) -
-          -2.5 * gaussian(x, z, -8.6, 8.6, 3.1, 3.1) -
-          -2.5 * gaussian(x, z, 8.6, 8.6, 3.1, 3.1);
+          -2.5 * (gaussian(x, z, -8.6, -8.6, 3.1, 3.1) +
+                  gaussian(x, z, 8.6, -8.6, 3.1, 3.1) +
+                  gaussian(x, z, -8.6, 8.6, 3.1, 3.1) +
+                  gaussian(x, z, 8.6, 8.6, 3.1, 3.1));
         const outerRim = 0.015 * Math.pow(Math.max(0, r - 11.2), 2.4);
         y = 1.2 + caldera + barrierRing + outerBasins + outerRim;
       }
@@ -2271,7 +2278,7 @@
       if (bestDist < 5.6) {
         return { index: bestIdx + 1, label: cfg.fates[bestIdx].name };
       }
-      return { index: 0, label: `Canalizing → ${cfg.fates[bestIdx].name}` };
+      return { index: 5, label: `Canalizing → ${cfg.fates[bestIdx].name}` };
     }
 
     function updateReadouts() {
@@ -2287,13 +2294,13 @@
         if (el) el.textContent = f.name;
       });
 
-      const counts = [0, 0, 0, 0, 0];
+      const counts = [0, 0, 0, 0, 0, 0];
       cellSpheres.forEach((c) => {
         const fate = classifyCellFate(c);
         counts[fate.index]++;
       });
 
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         const pct = total > 0 ? Math.round((counts[i] / total) * 100) : 0;
         const statEl = document.getElementById(`stat-${i}`);
         if (statEl) statEl.textContent = `${pct}%`;
