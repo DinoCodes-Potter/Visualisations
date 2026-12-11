@@ -465,7 +465,7 @@
           </button>
         </div>
         <div id="lesson-box" class="bg-swiss-subtle p-2.5 rounded-[3px] border swiss-divider text-[10.5px] leading-relaxed text-swiss-sec">
-          <strong class="text-[var(--text-primary)]">Chapter 2 — Developmental Pathways:</strong> Waddington models embryonic differentiation as a ball rolling down a contoured potential surface $V(x,z)$. Select any concept above or start the <strong>Chapter 2 Demo</strong> to test each principle live.
+          <strong class="text-[var(--text-primary)]">Chapter 2 — The Cybernetics of Development:</strong> Waddington models embryonic differentiation as a ball rolling down a contoured potential surface $V(x,z)$. Select any concept above or start the <strong>Chapter 2 Demo</strong> to test each principle live.
         </div>
       </div>
 
@@ -624,7 +624,7 @@
         <div class="grid grid-cols-1 gap-1.5">
           <button onclick="switchLandscapeModel('classic')" id="drawer-model-classic" class="swiss-btn justify-between py-1.5 px-2.5 text-[11px] is-active">
             <span>A. Waddington 1957 (Fig. 4 &amp; 5)</span>
-            <span class="font-mono-swiss text-[9.5px] opacity-75">Authentic GRN</span>
+            <span class="font-mono-swiss text-[9.5px] opacity-75">Schematic + GRN</span>
           </button>
           <button onclick="switchLandscapeModel('niche')" id="drawer-model-niche" class="swiss-btn justify-between py-1.5 px-2.5 text-[11px]">
             <span>B. Asymmetric Stem Niche</span>
@@ -640,7 +640,7 @@
           </button>
         </div>
         <p id="model-description" class="text-[10px] text-swiss-sec mt-1.5 leading-snug bg-swiss-subtle p-2 rounded-[3px] border swiss-divider">
-          Authentic 1957 bifurcating chreodes channeling pluripotent cells into Neuron, Epidermis, Muscle, and Liver fates (ectoderm and mesendoderm lineages split first), tensioned by cross-linked underside gene pegs.
+          Schematic after Waddington (1957, Figs. 4 &amp; 5): bifurcating chreodes channel cells into Neuron and Epidermis (ectoderm) or Muscle (mesoderm) and Liver (endoderm). The named genes, PRC2 and OSKM are modern overlays, not in the book.
         </p>
       </div>
 
@@ -862,7 +862,7 @@
 
     /**
      * Interactive Chapter 2 Demonstration Steps based on C. H. Waddington's
-     * "The Strategy of the Genes" (1957), Chapter 2: Developmental Pathways.
+     * "The Strategy of the Genes" (1957), Chapter 2: The Cybernetics of Development.
      */
     const LIVE_DEMO_STEPS = [
       {
@@ -1003,7 +1003,7 @@
           addCells(12);
           if (cellSpheres.length > 0) selectTrackedCell(cellSpheres[0].id);
         },
-        body: 'In Chapter 2’s famous underside diagram (Fig. 5), valleys are not rigid molds—they are pulled down by guy-wires anchored to interacting gene loci (OCT4/SOX2, PAX6, TP63, MYOD1, HNF4A, PRC2). Cross-links represent epistasis: pulling PAX6 deepens the left ectoderm valley and shifts population fate ratios.'
+        body: 'In Chapter 2’s famous underside diagram (Fig. 5), valleys are not rigid molds—they are pulled down by guy-wires anchored to interacting gene loci (OCT4/SOX2, PAX6, TP63, MYOD1, HNF4A, PRC2). Cross-links represent epistasis: pulling PAX6 deepens the left-most (neural ectoderm) valley and shifts population fate ratios. The gene names are modern labels for Waddington’s unnamed pegs.'
       },
       {
         label: '5. Mitosis, Ridge Hopping & Alternative Topographies',
@@ -1079,6 +1079,7 @@
     let ambientLight, hemiLight, keyLight, fillLight;
     let terrainMesh, terrainGeometry, plasterMaterial;
     let contourLinesGroup, crestTroughLinesGroup, riggingGroup, cellsGroup, basePlateMesh;
+    let cornerPosts = [];
     let selectionRingMesh;
     let raycaster, pointerNDC;
     let cellSpheres = [];
@@ -1173,10 +1174,18 @@
         anchors: [
           { x: 0.0, z: 1.0, pull: 1.15, radius: 2.6 },
           { x: -6.4, z: 3.5, pull: 0.95, radius: 2.4 },
-          { x: 6.4, z: 3.5, pull: 0.95, radius: 2.4 }
+          { x: 6.4, z: 3.5, pull: 0.95, radius: 2.4 },
+          // ridges between the terminal valleys: PRC2 "locks" terminal identity by keeping these high
+          { x: -6.4, z: 10.0, pull: 2.6, radius: 2.0 },
+          { x: 0.0, z: 10.0, pull: 2.6, radius: 2.0 },
+          { x: 6.4, z: 10.0, pull: 2.6, radius: 2.0 }
         ]
       }
     ];
+
+    // The noise slider drives a Langevin-style random force. With gravity 8.4 and barriers of a few height units,
+    // a gain of 1 gave jitter of ~0.05 units/s, far too small to ever cross a ridge, so the slider is scaled up.
+    let NOISE_GAIN = 40;
 
     const CLONE_LINEAGES = [
       { name: 'Clone A • Brushed Brass', hex: '#7A5C38', roughness: 0.36, metalness: 0.78 },
@@ -1188,7 +1197,7 @@
     const LANDSCAPE_MODELS = {
       classic: {
         title: 'Waddington 1957 (Fig. 4 & 5)',
-        description: 'Authentic 1957 bifurcating chreodes channeling pluripotent cells into Neuron, Epidermis, Muscle, and Liver fates (ectoderm and mesendoderm lineages split first), tensioned by cross-linked underside gene pegs.',
+        description: 'Schematic after Waddington (1957, Figs. 4 & 5): bifurcating chreodes channel cells into Neuron and Epidermis (ectoderm) or Muscle (mesoderm) and Liver (endoderm). The named genes, PRC2 and OSKM are modern overlays, not in the book.',
         summitLabel: 'Pluripotent Summit',
         spawn: { x: 0.0, z: -11.5 },
         fates: [
@@ -1200,7 +1209,7 @@
       },
       niche: {
         title: 'Asymmetric Stem Niche',
-        description: 'A protected stem-cell niche well near the upper-left crest periodically buds cells across an asymmetric threshold into Skin, Muscle, and Nerve valleys.',
+        description: 'A protected stem-cell niche well near the upper-left crest periodically buds cells across an asymmetric threshold into Skin, Muscle, and Nerve valleys. (Only the PRC2 slider acts in this model.)',
         summitLabel: 'Stem Niche Well',
         spawn: { x: -4.2, z: -10.5 },
         fates: [
@@ -1211,19 +1220,17 @@
       },
       pitchfork: {
         title: 'Bistable Pitchfork (Ferrell)',
-        description: 'Supercritical pitchfork bifurcation V(x,z) = a·x⁴ - b(z)·x² showing how a single median path splits into two symmetric, canalized cell fates.',
+        description: 'Supercritical pitchfork bifurcation V(x,z) = a·x⁴ - b(z)·x² showing how a single median path splits into two symmetric, canalized cell fates. (Only the PRC2 slider acts in this model.)',
         summitLabel: 'Pre-Bifurcation Stem',
         spawn: { x: 0.0, z: -11.2 },
         fates: [
           { name: 'Fate α (-x Basin)', x: -6.2, z: 10.2 },
-          { name: 'Fate β (+x Basin)', x: 6.2, z: 10.2 },
-          { name: 'Left Canal', x: -6.2, z: 3.0 },
-          { name: 'Right Canal', x: 6.2, z: 3.0 }
+          { name: 'Fate β (+x Basin)', x: 6.2, z: 10.2 }
         ]
       },
       crater: {
         title: 'Reprogramming Crater',
-        description: 'Central pluripotency caldera encircled by a high epigenetic barrier ring and four radial terminal basins; OSKM pulses help cells climb back inward.',
+        description: 'Central pluripotency caldera encircled by a high epigenetic barrier ring and four radial terminal basins; OSKM pulses help cells climb back inward. (The gene sliders do not act in this model.)',
         summitLabel: 'Pluripotent Caldera',
         spawn: { x: 0.0, z: 0.0 },
         fates: [
@@ -1310,7 +1317,7 @@
         const vMuscle = 2.5 * gaussian(x, z, 0.0, z, 2.0, 999) * smoothstep(0.28, 0.65, zNorm);
         const vNerve = 2.7 * gaussian(x, z, 3.5 + 5.0 * w, z, 2.1, 999) * smoothstep(0.22, 0.58, zNorm);
 
-        const wall = 0.003 * Math.pow(Math.abs(x), 3.1);
+        const wall = 0.35 * Math.pow(Math.max(0, Math.abs(x) - 9.8), 2);
         const rimBack = 2.2 * Math.exp(-Math.pow((z + 13.8) / 1.4, 2));
         const basinStop = 1.5 * smoothstep(11.5, 14.0, z);
         y = slope + wall + rimBack + basinStop + nicheWell + nicheLip - (vSkin + vMuscle + vNerve);
@@ -1480,7 +1487,7 @@
       basePlateMesh.receiveShadow = true;
       scene.add(basePlateMesh);
 
-      const postGeo = new THREE.CylinderGeometry(0.14, 0.14, 7.6, 16);
+      const postGeo = new THREE.CylinderGeometry(0.14, 0.14, 1, 16); // unit height, scaled to the terrain corner
       const steelMat = new THREE.MeshStandardMaterial({
         color: '#6E7278',
         roughness: 0.42,
@@ -1493,10 +1500,24 @@
         [-SURFACE.width / 2, SURFACE.depth / 2],
         [SURFACE.width / 2, SURFACE.depth / 2]
       ];
-      corners.forEach(([cx, cz]) => {
+      cornerPosts = corners.map(([cx, cz]) => {
         const post = new THREE.Mesh(postGeo, steelMat);
         post.position.set(cx, SURFACE.basePlateY / 2, cz);
+        post.userData = { cx, cz };
         scene.add(post);
+        return post;
+      });
+      updateCornerPosts();
+    }
+
+    // The four corner pillars always run from the base plate up to the terrain surface at their corner,
+    // so they follow every landscape model, gene-peg change and preset.
+    function updateCornerPosts() {
+      cornerPosts.forEach((post) => {
+        const topY = evaluatePotential(post.userData.cx, post.userData.cz) - 0.03;
+        const h = Math.max(0.05, topY - SURFACE.basePlateY);
+        post.scale.y = h;
+        post.position.y = SURFACE.basePlateY + h / 2;
       });
     }
 
@@ -1596,7 +1617,8 @@
 
         if (EXHIBIT_STATE.reliefMode) {
           const zNorm = (z + 14) / 28;
-          const baseSlope = EXHIBIT_STATE.model === 'crater' ? 1.2 : 4.6 * (1 - zNorm) - 2.3;
+          const bs = { classic: [4.6, 2.3], niche: [4.2, 2.0], pitchfork: [4.0, 2.0] }[EXHIBIT_STATE.model];
+          const baseSlope = bs ? bs[0] * (1 - zNorm) - bs[1] : 1.2;
           const localRelief = y - baseSlope;
           const t = (localRelief + 2.5) / 5.0;
           const c = getReliefColor(t, isDark);
@@ -1609,6 +1631,7 @@
       pos.needsUpdate = true;
       col.needsUpdate = true;
       terrainGeometry.computeVertexNormals();
+      updateCornerPosts();
     }
 
     function buildContourLines() {
@@ -2149,6 +2172,9 @@
 
     function stepCells(dt) {
       const clampedDt = Math.min(dt, 0.04);
+      const dtScale = Math.max(clampedDt * 60, 1e-3);           // 1.0 at 60 fps
+      const dampStep = Math.pow(EXHIBIT_STATE.damping, dtScale); // viscosity per second, not per frame
+      const noiseGain = 1 / Math.sqrt(dtScale);                  // random-walk noise independent of frame rate
       const gravity = 8.4 * EXHIBIT_STATE.gravityScale;
       const maxX = SURFACE.width / 2 - 0.6;
       const maxZ = SURFACE.depth / 2 - 0.6;
@@ -2178,18 +2204,22 @@
 
           if (EXHIBIT_STATE.oskmPulseTimer > 0) {
             const target = LANDSCAPE_MODELS[EXHIBIT_STATE.model].spawn;
-            fx += (target.x - c.x) * 1.15;
-            fz += (target.z - c.z) * 1.35 - 7.5;
+            const ox = target.x - c.x;
+            const oz = target.z - c.z;
+            const od = Math.hypot(ox, oz);
+            fx += ox * 1.15;
+            fz += oz * 1.35;
+            if (od > 0.3) { fx += (ox / od) * 7.5; fz += (oz / od) * 7.5; } // drive toward the summit, whatever the model
           }
 
           if (EXHIBIT_STATE.noise > 0) {
-            const sigma = EXHIBIT_STATE.noise * 4.5;
-            fx += (Math.random() - 0.5) * sigma;
-            fz += (Math.random() - 0.5) * sigma;
+            const sigma = EXHIBIT_STATE.noise * 4.5 * NOISE_GAIN;
+            fx += (Math.random() - 0.5) * sigma * noiseGain;
+            fz += (Math.random() - 0.5) * sigma * noiseGain;
           }
 
-          c.vx = (c.vx + fx * clampedDt) * EXHIBIT_STATE.damping;
-          c.vz = (c.vz + fz * clampedDt) * EXHIBIT_STATE.damping;
+          c.vx = (c.vx + fx * clampedDt) * dampStep;
+          c.vz = (c.vz + fz * clampedDt) * dampStep;
 
           const speed = Math.hypot(c.vx, c.vz);
           if (speed > 7.5) {
@@ -2275,9 +2305,10 @@
         }
       });
 
-      if (bestDist < 5.6) {
+      if (bestDist < 3.8) {
         return { index: bestIdx + 1, label: cfg.fates[bestIdx].name };
       }
+      // Left the summit but not yet in a terminal valley: reported as its own row, not as "pluripotent".
       return { index: 5, label: `Canalizing → ${cfg.fates[bestIdx].name}` };
     }
 
@@ -2304,6 +2335,9 @@
         const pct = total > 0 ? Math.round((counts[i] / total) * 100) : 0;
         const statEl = document.getElementById(`stat-${i}`);
         if (statEl) statEl.textContent = `${pct}%`;
+        // hide fate rows this model does not have (e.g. only 2 fates in the pitchfork model); keep summit + transit rows
+        const labelEl = document.getElementById(`fate-label-${i}`);
+        if (labelEl && labelEl.parentElement) labelEl.parentElement.style.display = (i === 0 || i === 5 || i <= cfg.fates.length) ? '' : 'none';
       }
 
       const tracked = getSelectedCell();
@@ -2455,7 +2489,7 @@
 
       const map = {
         wt: { tensions: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], noise: 0.22 },
-        prc2_ko: { tensions: [1.0, 1.0, 1.0, 1.0, 1.0, 0.15], noise: 0.34 },
+        prc2_ko: { tensions: [1.0, 1.0, 1.0, 1.0, 1.0, 0.15], noise: 0.85 },
         pax6_oe: { tensions: [1.0, 1.9, 0.7, 0.8, 0.8, 1.1], noise: 0.20 },
         plasticity: { tensions: [1.3, 0.9, 0.9, 0.9, 0.9, 0.45], noise: 0.78 }
       }[presetKey];
@@ -2631,7 +2665,9 @@
       } else if (EXHIBIT_STATE.model === 'pitchfork') {
         tagSpecs.push(
           { text: 'Pitchfork Saddle Point', x: 0.0, z: -2.0, yOffset: 0.55, kind: 'feature' },
-          { text: 'Central Barrier Ridge', x: 0.0, z: 5.5, yOffset: 0.55, kind: 'feature' }
+          { text: 'Central Barrier Ridge', x: 0.0, z: 5.5, yOffset: 0.55, kind: 'feature' },
+          { text: 'Left Canal', x: -6.2, z: 3.0, yOffset: 0.55, kind: 'feature' },
+          { text: 'Right Canal', x: 6.2, z: 3.0, yOffset: 0.55, kind: 'feature' }
         );
       } else if (EXHIBIT_STATE.model === 'crater') {
         tagSpecs.push(

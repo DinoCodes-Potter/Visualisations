@@ -529,13 +529,13 @@
         <div class="flex items-center justify-between bg-swiss-subtle p-2 rounded-[3px] border swiss-divider">
           <div>
             <div class="text-[10.5px] font-medium">Exclude Tautology &amp; Contradiction</div>
-            <div class="text-[9.5px] text-swiss-muted">Removes constant 0/1 foci (14 of 16 rules)</div>
+            <div class="text-[9.5px] text-swiss-muted">Removes the always-0 / always-1 rules (14 of 16 at K = 2)</div>
           </div>
           <input type="checkbox" id="chk-no-const" onchange="toggleExcludeConstants(this.checked)" class="cursor-pointer">
         </div>
 
         <p id="k-regime-note" class="text-[10px] text-swiss-sec leading-snug bg-swiss-subtle p-2 rounded-[3px] border swiss-divider">
-          <strong>K = 2 Regime (Section 5):</strong> Orderly canalized behavior, short cycles (~√N), few attractors, and restricted noise transitions—biologically realistic stability.
+          <strong>K = 2 Regime (Section 5):</strong> Orderly behavior: short cycles, few attractors, restricted noise transitions. Kauffman (1969) estimated both scale roughly as √N; later work (Samuelsson &amp; Troein 2003) found the attractor count actually grows faster than any power law.
         </p>
       </div>
 
@@ -556,11 +556,11 @@
             <span id="scale-state-space" class="font-semibold">10^602</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-swiss-sec">Median Cycle (1 min/step):</span>
+            <span class="text-swiss-sec">Est. Cycle (1 min/step):</span>
             <span id="scale-cycle-time" class="font-semibold">~50 min (Bacteria)</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-swiss-sec">Predicted Modes (~√(N/2)):</span>
+            <span class="text-swiss-sec">Est. Modes (~√(N/2)):</span>
             <span id="scale-modes" class="font-semibold">~32 attractors</span>
           </div>
           <div class="flex justify-between">
@@ -568,6 +568,7 @@
             <span id="scale-phylum" class="font-semibold">E. coli (~2,000 genes)</span>
           </div>
         </div>
+        <p class="text-[9.5px] text-swiss-muted leading-snug">Illustrative power-law estimates in the spirit of Kauffman (1969), not simulated here. Later work found attractor counts grow faster than any power law, so treat the large-N values as historical, not predictive.</p>
       </div>
 
       <!-- 3. Markov Noise Perturbation Matrix & Canalized Transitions (Figs. 9–10) -->
@@ -581,7 +582,7 @@
           </button>
         </div>
         <div id="markov-matrix-box" class="bg-swiss-subtle p-2 rounded-[3px] border swiss-divider font-mono-swiss text-[9.5px] text-swiss-sec">
-          Click "Sample Noise" to perturb cycle states by 1 bit and build the attractor transition Markov chain.
+          Click "Sample Noise" to flip each gene once at several states of each known cycle and estimate how often the net stays in, or leaves, its cycle.
         </div>
       </div>
 
@@ -672,6 +673,9 @@
      * ============================================================================
      */
 
+    const K_FULL = 5;             // sentinel: the 'K = N' button (every gene reads the whole state)
+    const MAX_TRACE_STEPS = 100000; // cap for cycle search; beyond it a trajectory is reported as 'unresolved', never as a fixed point
+    const RIBBON_MAX_POINTS = 400;
     const NET_SIZE = 24; // 24 binary genes rendered in 3D ring/lattice with live state-space trajectory
 
     const STATE = {
@@ -689,6 +693,7 @@
       history: [],              // Array of binary arrays (length NET_SIZE)
       discoveredCycles: [],     // Array of { signature, period, transient, color, memberSet }
       currentCycleIdx: -1,
+      currentUnresolved: false,
       currentTransient: 0,
       lastActivityCount: 0,
       cameraTween: null,
@@ -760,7 +765,7 @@
         label: '3. Connectivity K = 1 vs. K = 2 vs. K = N Chaos (Sections 3–5, 5.7)',
         focus: 'Structural Regime Shift • Why Low Connectivity (K = 2 or 3) Is Essential',
         duration: 12.0,
-        note: 'Totally connected nets (K = N) yield cycle lengths ~√(2^N) — astronomically long.',
+        note: 'Totally connected nets (K = N) yield cycle lengths ~√(2^N): ~2,500 states at N = 24, ~10^150 at N = 1000.',
         actions: [
           { text: 'Switch to K = 1 (Loops)', fn: () => setConnectivityK(1) },
           { text: 'Switch to K = 2 (Canalized)', fn: () => setConnectivityK(2) },
@@ -770,11 +775,11 @@
           setConnectivityK(5, true);
           setCameraView('oblique');
         },
-        body: 'Kauffman tests how input connectivity K governs stability. Totally connected nets (K = N) behave like random mappings with cycle lengths near √(2^N) (over 10^150 states for N=1000), and K=1 nets break into long-period loops. At K=2 (and K=3), order and short cycles emerge spontaneously without hand-tuning.'
+        body: 'Kauffman tests how input connectivity K governs stability. Totally connected nets (K = N) behave like random mappings of all 2^N states, with cycle lengths near √(2^N) (about 2,500 here; over 10^150 for N = 1000). K = 1 nets break into disjoint loops. At K = 2, order and short cycles emerge spontaneously without hand-tuning; K = 3 is already on the chaotic side for large N.'
       },
       {
         label: '4. Genome Scaling: Replication Time & Cell Types (Sections 7–8)',
-        focus: 'Log-Log Scaling (~N^0.5) • Comparing Net Cycles to Organisms & Cell Types',
+        focus: 'Historical Power-Law Estimates • Cycles ↔ Replication Time, Attractors ↔ Cell Types',
         duration: 12.0,
         note: 'Kauffman compares cycle period to cell replication time (~1 min/step) and attractor count to cell types.',
         actions: [
@@ -787,13 +792,13 @@
           if (s) { s.value = 2000; setGenomeSize(2000); }
           setCameraView('top');
         },
-        body: 'In Kauffman’s scaling analysis (Figs. 4, 7, 12 & 13), median cycle lengths and the number of distinct attractors per net grow slowly—roughly as a power law of genome size N—matching how cell replication times and cell-type counts scale across organisms from bacteria to metazoans.'
+        body: 'In Kauffman’s scaling analysis (Figs. 4, 7, 12 & 13), Kauffman related cycle length to cell replication time and the number of attractors to the number of cell types, estimating that both grow slowly (roughly as a power of genome size N). Later work showed the attractor count in fact grows faster than any power law, so these curves are historical estimates, not predictions.'
       },
       {
         label: '5. Noise Perturbations & Markov Chains Between Modes (Sections 5.6 & 8)',
         focus: '1-Bit State Noise • Restricted Transitions & Ergodic Sets (Figs. 9–10)',
         duration: 12.5,
-        note: 'Most 1-gene flips return to the same cycle (~0.85–0.95); shifts reach only a few neighbors.',
+        note: 'Most 1-gene flips (~85% on average at N = 24, K = 2) return to the same cycle; the rest reach only a few neighbors.',
         actions: [
           { text: 'Inject 1-Bit Noise', fn: () => perturbRandomGeneNoise() },
           { text: 'Compute Markov Matrix', fn: () => computeMarkovMatrix() }
@@ -803,7 +808,7 @@
           setCameraView('oblique');
           computeMarkovMatrix(true);
         },
-        body: 'When a single gene is flipped for one time step (biochemical noise), the net usually returns to its current cycle or transitions to only one of a few nearby cycles—not all cycles at once. Treating each attractor cycle as a state under noise yields a Markov chain with transient and ergodic sets.'
+        body: 'When a single gene is flipped for one time step (biochemical noise), the net usually returns to its current cycle or transitions to only one of a few nearby cycles—not all cycles at once. Treating each attractor cycle as a state under noise gives a Markov chain over cycles; the panel estimates its transition probabilities by flipping every gene at several states of each cycle.'
       },
       {
         label: '6. Differentiation as Restricted Mode Transitions (Section 8)',
@@ -841,12 +846,30 @@
       return table;
     }
 
-    function stateToKey(arr) {
-      return arr.join('');
+    function stateToInt(arr) {
+      let v = 0;
+      for (let i = 0; i < arr.length; i++) if (arr[i]) v |= (1 << i);
+      return v >>> 0;
+    }
+
+    // 32-bit integer mixer (lowbias32 style) used for the exact K = N random map
+    function hashState(s, seed) {
+      let x = (s ^ seed) >>> 0;
+      x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+      x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+      x ^= x >>> 16;
+      x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d);
+      x = Math.imul(x ^ (x >>> 12), 0x297a2d39);
+      x ^= x >>> 15;
+      return x >>> 0;
     }
 
     function createRandomNet(k, excludeConstants) {
-      const effectiveK = Math.min(k, NET_SIZE - 1);
+      const full = (k === K_FULL);
+      // K = N: every gene's rule reads the whole N-bit state. A real truth table would have 2^24 rows per
+      // gene, so the net is realised as one fixed pseudo-random map of all 2^N states (the K = N limit).
+      const effectiveK = full ? NET_SIZE : Math.min(k, NET_SIZE - 1);
+      const fullSeed = (Math.random() * 0xffffffff) >>> 0;
       const newGenes = [];
 
       for (let i = 0; i < NET_SIZE; i++) {
@@ -861,8 +884,10 @@
           pool[j] = pool[r];
           pool[r] = tmp;
         }
-        const inputs = pool.slice(0, effectiveK).sort((a, b) => a - b);
-        const truthTable = buildTruthTable(effectiveK, excludeConstants);
+        const inputs = full
+          ? Array.from({ length: NET_SIZE }, (_, q) => q)
+          : pool.slice(0, effectiveK).sort((a, b) => a - b);
+        const truthTable = full ? [] : buildTruthTable(effectiveK, excludeConstants);
 
         // Arrange genes in a 3D architectural ring/helix layout
         const angle = (i / NET_SIZE) * Math.PI * 2;
@@ -876,6 +901,8 @@
           code: `G${String(i + 1).padStart(2, '0')}`,
           inputs,
           truthTable,
+          full,
+          seed: fullSeed,
           state: Math.random() < 0.5 ? 1 : 0,
           pos3D: new THREE.Vector3(x, y, z),
           mesh: null,
@@ -888,6 +915,11 @@
 
     function computeNextStateFrom(stateArr, geneList = genes) {
       const next = new Array(NET_SIZE);
+      if (geneList[0] && geneList[0].full) {
+        const h = hashState(stateToInt(stateArr), geneList[0].seed);
+        for (let i = 0; i < NET_SIZE; i++) next[i] = (h >>> i) & 1;
+        return next;
+      }
       for (let i = 0; i < NET_SIZE; i++) {
         const g = geneList[i];
         let addr = 0;
@@ -900,60 +932,87 @@
       return next;
     }
 
-    function traceTrajectoryFromState(startState, maxSteps = 220, geneList = genes) {
+    function traceTrajectoryFromState(startState, maxSteps = MAX_TRACE_STEPS, geneList = genes) {
       const seenIndex = new Map();
       const seq = [startState.slice()];
-      seenIndex.set(stateToKey(seq[0]), 0);
+      seenIndex.set(stateToInt(seq[0]), 0);
 
-      for (let s = 1; s <= maxSteps; s++) {
-        const nxt = computeNextStateFrom(seq[s - 1], geneList);
-        const key = stateToKey(nxt);
+      for (let st = 1; st <= maxSteps; st++) {
+        const nxt = computeNextStateFrom(seq[st - 1], geneList);
+        const key = stateToInt(nxt);
         if (seenIndex.has(key)) {
           const entryIdx = seenIndex.get(key);
           const cycleStates = seq.slice(entryIdx);
+          // canonical id of a cycle = its smallest state, independent of where the walk entered it
+          let minKey = Infinity;
+          cycleStates.forEach((c) => { const v = stateToInt(c); if (v < minKey) minKey = v; });
           return {
+            unresolved: false,
             transient: entryIdx,
             period: cycleStates.length,
             cycleStates,
-            cycleKey: cycleStates.slice().sort().join('|'),
+            cycleKey: String(minKey),
             trajectory: seq.concat([nxt])
           };
         }
-        seenIndex.set(key, s);
+        seenIndex.set(key, st);
         seq.push(nxt);
       }
 
+      // No cycle closed within the cap: say so instead of pretending to have found a fixed point.
       return {
+        unresolved: true,
         transient: maxSteps,
-        period: 1,
+        period: null,
         cycleStates: [seq[seq.length - 1]],
-        cycleKey: stateToKey(seq[seq.length - 1]),
+        cycleKey: null,
         trajectory: seq
       };
     }
 
+    function thinTrajectory(traj, maxPts = RIBBON_MAX_POINTS) {
+      if (traj.length <= maxPts) return traj;
+      const stride = Math.ceil(traj.length / maxPts);
+      return traj.filter((_, i) => i % stride === 0);
+    }
+
     function analyzeCurrentTrajectory() {
       const curState = genes.map((g) => g.state);
-      const res = traceTrajectoryFromState(curState, 240);
+      const res = traceTrajectoryFromState(curState, MAX_TRACE_STEPS);
+
+      if (res.unresolved) {
+        STATE.currentCycleIdx = -1;
+        STATE.currentTransient = res.transient;
+        STATE.currentUnresolved = true;
+        updateTrajectoryRibbon(thinTrajectory(res.trajectory), '#8C8B84');
+        updateAttractorBasinNodes();
+        return;
+      }
+      STATE.currentUnresolved = false;
 
       let existingIdx = STATE.discoveredCycles.findIndex((c) => c.cycleKey === res.cycleKey);
       if (existingIdx === -1) {
-        const color = ATTRACTOR_PALETTE[STATE.discoveredCycles.length % ATTRACTOR_PALETTE.length];
-        STATE.discoveredCycles.push({
-          id: STATE.discoveredCycles.length + 1,
-          cycleKey: res.cycleKey,
-          period: res.period,
-          transient: res.transient,
-          color,
-          sampleState: res.cycleStates[0].slice()
-        });
-        existingIdx = STATE.discoveredCycles.length - 1;
+        existingIdx = registerCycle(res);
       }
 
       STATE.currentCycleIdx = existingIdx;
       STATE.currentTransient = res.transient;
-      updateTrajectoryRibbon(res.trajectory, STATE.discoveredCycles[existingIdx].color);
+      updateTrajectoryRibbon(thinTrajectory(res.trajectory), STATE.discoveredCycles[existingIdx].color);
       updateAttractorBasinNodes();
+    }
+
+    function registerCycle(res) {
+      const color = ATTRACTOR_PALETTE[STATE.discoveredCycles.length % ATTRACTOR_PALETTE.length];
+      STATE.discoveredCycles.push({
+        id: STATE.discoveredCycles.length + 1,
+        cycleKey: res.cycleKey,
+        period: res.period,
+        transient: res.transient,
+        color,
+        sampleState: res.cycleStates[0].slice(),
+        states: res.cycleStates.map((c) => c.slice())
+      });
+      return STATE.discoveredCycles.length - 1;
     }
 
     function initScene() {
@@ -1065,7 +1124,7 @@
         // Directed input edges from input genes -> recipient gene g
         g.inputs.forEach((srcIdx) => {
           const src = genes[srcIdx];
-          if (!src) return;
+          if (!src || srcIdx === idx) return;
           const mid = src.pos3D.clone().add(g.pos3D).multiplyScalar(0.5);
           mid.y -= 0.75;
           const curve = new THREE.QuadraticBezierCurve3(src.pos3D.clone(), mid, g.pos3D.clone());
@@ -1249,16 +1308,16 @@
         if (kValue === 1) {
           noteEl.innerHTML = '<strong>K = 1 Regime (Section 4):</strong> Net decomposes into disjoint loops; cycle lengths scale up to twice the LCM of loop sizes—biologically unrealistic for large nets.';
         } else if (kValue === 2) {
-          noteEl.innerHTML = '<strong>K = 2 Regime (Section 5):</strong> Orderly canalized behavior, short cycles (~√N), few attractors, and restricted noise transitions—biologically realistic stability.';
+          noteEl.innerHTML = '<strong>K = 2 Regime (Section 5):</strong> Orderly behavior: short cycles, few attractors, restricted noise transitions. Kauffman (1969) estimated both scale roughly as √N; later work (Samuelsson &amp; Troein 2003) found the attractor count actually grows faster than any power law.';
         } else if (kValue === 3) {
-          noteEl.innerHTML = '<strong>K = 3 Regime (Section 5.7):</strong> Still exhibits short cycles and few modes relative to 2^N, showing low connectivity rather than K=2 alone drives order.';
+          noteEl.innerHTML = '<strong>K = 3 Regime (Section 5.7):</strong> At N = 24 cycles are still short, but K ≥ 3 lies on the chaotic side of the order–chaos transition (K = 2 is critical for unbiased random rules): cycle lengths and attractor counts blow up much faster with N than at K = 2.';
         } else {
-          noteEl.innerHTML = '<strong>K = N Chaotic Limit (Section 3):</strong> Random mapping of 2^N states gives expected cycle length ~√(2^N) (~10^150 states for N=1000)—unstable and biologically impossible.';
+          noteEl.innerHTML = '<strong>K = N Chaotic Limit (Section 3):</strong> Every gene reads the whole state, so the net is a random map of all 2^24 ≈ 16.7 million states. Expected cycle ≈ √(π·2^N/8) ≈ 2,500 states (transient of similar size); at N = 1000 that would be ~10^150—unstable and biologically impossible.';
         }
       }
 
       randomizeNetTopology(true);
-      if (!silent) showNotice(`Connectivity set to ${kValue === 5 ? 'K = N (Full)' : 'K = ' + kValue}`);
+      if (!silent) showNotice(`Connectivity set to ${kValue === K_FULL ? 'K = N (Full)' : 'K = ' + kValue}`);
     }
 
     function toggleExcludeConstants(checked) {
@@ -1286,7 +1345,7 @@
       const stateSpaceEl = document.getElementById('scale-state-space');
       if (stateSpaceEl) stateSpaceEl.textContent = `10^${log10States}`;
 
-      // Kauffman scaling: median cycle length scales roughly with N^0.55 (1 min / state transition)
+      // Illustrative scaling: cycle length ~ N^0.55 (1 min / state transition)
       const estCycleSteps = Math.max(1, Math.round(Math.pow(N, 0.55)));
       const cycleTimeEl = document.getElementById('scale-cycle-time');
       if (cycleTimeEl) {
@@ -1308,45 +1367,56 @@
         else if (N <= 8000) phylumEl.textContent = 'Bacteria / Yeast (~2k–10k)';
         else if (N <= 100000) phylumEl.textContent = 'Fungi / Sponge / Hydra';
         else if (N <= 1000000) phylumEl.textContent = 'Invertebrate / Vertebrate';
-        else phylumEl.textContent = 'Mammalian / Human (~2×10^6)';
+        else phylumEl.textContent = 'Mammal (1969 guess ~2×10^6; real ≈ 2×10^4 genes)';
       }
     }
 
     function computeMarkovMatrix(silent = false) {
       if (STATE.discoveredCycles.length === 0) analyzeCurrentTrajectory();
-      const cycles = STATE.discoveredCycles;
       const box = document.getElementById('markov-matrix-box');
       if (!box) return;
 
-      const maxCheck = Math.min(cycles.length, 4);
+      // Perturb EVERY gene (one bit at a time) at up to 6 states spread around each of the first 4 known
+      // cycles, and follow each perturbed state to the cycle it reaches. New cycles are registered, so each
+      // row's probabilities sum to 1 (unresolved walks are listed separately).
+      const sources = STATE.discoveredCycles.slice(0, 4);
       const rows = [];
 
-      for (let cIdx = 0; cIdx < maxCheck; cIdx++) {
-        const base = cycles[cIdx].sampleState.slice();
-        const counts = new Array(maxCheck).fill(0);
-        let selfCount = 0;
-        const trials = Math.min(NET_SIZE, 12);
+      sources.forEach((cyc, cIdx) => {
+        const nStates = Math.min(cyc.states.length, 6);
+        const picks = [];
+        for (let q = 0; q < nStates; q++) picks.push(cyc.states[Math.floor((q * cyc.states.length) / nStates)]);
 
-        for (let g = 0; g < trials; g++) {
-          const pert = base.slice();
-          pert[g] = pert[g] === 1 ? 0 : 1;
-          const res = traceTrajectoryFromState(pert, 140);
-          const hitIdx = cycles.findIndex((c) => c.cycleKey === res.cycleKey);
-          if (hitIdx === cIdx) selfCount++;
-          else if (hitIdx >= 0 && hitIdx < maxCheck) counts[hitIdx]++;
-        }
+        const tally = new Map();
+        let unresolved = 0;
+        let total = 0;
+        picks.forEach((base) => {
+          for (let g = 0; g < NET_SIZE; g++) {
+            const pert = base.slice();
+            pert[g] = pert[g] === 1 ? 0 : 1;
+            const res = traceTrajectoryFromState(pert, MAX_TRACE_STEPS);
+            total++;
+            if (res.unresolved) { unresolved++; continue; }
+            let hit = STATE.discoveredCycles.findIndex((c) => c.cycleKey === res.cycleKey);
+            if (hit === -1) hit = registerCycle(res);
+            tally.set(hit, (tally.get(hit) || 0) + 1);
+          }
+        });
 
-        const pSelf = (selfCount / trials).toFixed(2);
-        const others = counts
-          .map((cnt, k) => (k !== cIdx && cnt > 0 ? `→C${k + 1}:${(cnt / trials).toFixed(2)}` : null))
-          .filter(Boolean)
+        const pSelf = ((tally.get(cIdx) || 0) / total).toFixed(2);
+        const others = [...tally.entries()]
+          .filter(([k]) => k !== cIdx)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, cnt]) => `→C${k + 1}:${(cnt / total).toFixed(2)}`)
           .join(' ');
-        rows.push(`C${cIdx + 1} (p=${pSelf} self) ${others || '• canalized'}`);
-      }
+        const unres = unresolved ? ` unresolved:${(unresolved / total).toFixed(2)}` : '';
+        rows.push(`C${cIdx + 1} (period ${cyc.period}, n=${total}) stay:${pSelf} ${others}${unres}`);
+      });
 
-      box.innerHTML = `<div class="font-semibold text-[var(--text-primary)] mb-1">1-Bit Perturbation Transition Estimates:</div>` +
+      updateAttractorBasinNodes();
+      box.innerHTML = `<div class="font-semibold text-[var(--text-primary)] mb-1">1-bit flips of every gene at up to 6 cycle states:</div>` +
         rows.map((r) => `<div>${r}</div>`).join('');
-      if (!silent) showNotice('Sampled 1-bit noise Markov transitions across attractor cycles');
+      if (!silent) showNotice('Sampled 1-bit noise transitions between attractor cycles');
     }
 
     function updateGeneInspectorUI() {
@@ -1357,6 +1427,13 @@
       const fnEl = document.getElementById('inspected-gene-fn');
       const tbl = document.getElementById('inspected-gene-table');
 
+      if (g.full) {
+        if (hdr) hdr.textContent = `${g.code} • State = ${g.state} (${g.state === 1 ? 'ACTIVE / ON' : 'REPRESSED / OFF'})`;
+        if (inp) inp.textContent = `Inputs (K=N=${NET_SIZE}): every gene`;
+        if (fnEl) fnEl.textContent = 'Rule: pseudo-random function of the whole 24-bit state (2^24 rows, not listed)';
+        if (tbl) tbl.innerHTML = '<div class="col-span-4 text-[9.5px]">Truth table too large to display.</div>';
+        return;
+      }
       const inputNames = g.inputs.map((idx) => genes[idx]?.code || `G${idx + 1}`).join(', ') || 'None';
       const ruleCode = g.truthTable.join('');
 
@@ -1384,7 +1461,7 @@
 
       const cycEl = document.getElementById('stat-cycle-len');
       const curCyc = STATE.discoveredCycles[STATE.currentCycleIdx];
-      if (cycEl) cycEl.textContent = curCyc ? `${curCyc.period} states` : '—';
+      if (cycEl) cycEl.textContent = STATE.currentUnresolved ? `> ${MAX_TRACE_STEPS.toLocaleString()} (unresolved)` : (curCyc ? `${curCyc.period} states` : '—');
 
       const activeCount = genes.reduce((acc, g) => acc + (g.state ? 1 : 0), 0);
       const actEl = document.getElementById('stat-active-genes');
@@ -1769,7 +1846,7 @@
       document.getElementById('demo-callout-body').textContent = step.body;
       const regimeBadge = document.getElementById('demo-visual-regime');
       if (regimeBadge) {
-        const kLabel = STATE.K === 5 ? 'K=N (CHAOS)' : `K=${STATE.K}`;
+        const kLabel = STATE.K === K_FULL ? 'K=N (RANDOM MAP)' : `K=${STATE.K}`;
         const curCyc = STATE.discoveredCycles[STATE.currentCycleIdx];
         regimeBadge.textContent = curCyc ? `${kLabel} • PERIOD ${curCyc.period}` : kLabel;
       }
@@ -1812,6 +1889,7 @@
       } catch (err) {
         console.error('Demo step error:', err);
       }
+      renderDemoStepUI(); // refresh badge now that the step's setup has changed K / the net
     }
 
     function jumpToDemoStep(index) {
