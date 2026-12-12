@@ -164,7 +164,10 @@
 
     .museum-tag {
       position: absolute;
-      transform: translate(-50%, -50%);
+      left: 0;
+      top: 0;
+      will-change: transform;
+      transition: opacity 0.15s ease;
       pointer-events: none;
       background-color: var(--tag-bg);
       border: 1px solid var(--border-color);
@@ -1624,37 +1627,69 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       projectedTagElements.push({ el: floorTag, kind: 'floor', pos: new THREE.Vector3(0, -2.2, 0) });
     }
 
+
+    /* Shared label layout: priority-ordered, collision-avoiding, sub-pixel stable */
+    function layoutTags(items) {
+      const W = window.innerWidth, H = window.innerHeight;
+      items.sort((a, b) => b.pri - a.pri);
+      const placed = [];
+      for (const it of items) {
+        const el = it.el;
+        if (el.style.display !== 'block') el.style.display = 'block';
+        if (el._t !== el.textContent) {
+          el._t = el.textContent;
+          el._w = el.offsetWidth;
+          el._h = el.offsetHeight;
+        }
+        const w = el._w || 60, h = el._h || 16;
+        const x = Math.round(it.x), baseY = Math.round(it.y);
+        let ok = false, ty = baseY;
+        if (x > -w && x < W + w && baseY > -h && baseY < H + h) {
+          const start = el._k || 0;
+          for (let n = 0; n < 6 && !ok; n++) {
+            const k = (start + n) % 6;
+            const yy = baseY - k * (h + 3);
+            const l = x - w / 2, r = x + w / 2, t = yy - h / 2, b = yy + h / 2;
+            if (!placed.some((p) => l < p.r && r > p.l && t < p.b && b > p.t)) {
+              ok = true; ty = yy; el._k = k;
+              placed.push({ l, r, t, b });
+            }
+          }
+        }
+        const tf = `translate3d(${x}px, ${ty}px, 0) translate(-50%, -50%)`;
+        if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
+        const op = ok ? '' : '0';
+        if (el._op !== op) { el._op = op; el.style.opacity = op; }
+      }
+    }
+
+    const _tagV = new THREE.Vector3();
     function updateProjectedTags() {
       if (STATE.labMode) return;
       if (!STATE.showLabels) return;
       if (projectedTagElements.length === 0) rebuildProjectedTags();
-
+      camera.updateMatrixWorld(); // use this frame's camera, not last frame's
+      const items = [];
       projectedTagElements.forEach((item) => {
+        const el = item.el;
         if (item.kind === 'gene') {
           const g = genes[item.geneIdx];
           if (!g) return;
-          const worldPos = g.pos3D.clone().add(new THREE.Vector3(0, 0.78, 0));
-          const p = worldPos.project(camera);
-          if (p.z > 1) {
-            item.el.style.display = 'none';
-            return;
-          }
-          item.el.style.display = 'block';
-          item.el.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
-          item.el.style.top = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
-          item.el.className = `museum-tag ${g.state === 1 ? 'tag-gene-on' : 'tag-gene-off'}`;
-          item.el.textContent = `${g.code} • ${g.state === 1 ? 'ON (1)' : 'OFF (0)'}`;
+          _tagV.copy(g.pos3D); _tagV.y += 0.78;
+          _tagV.project(camera);
+          if (_tagV.z > 1) { el.style.display = 'none'; return; }
+          const cls = `museum-tag ${g.state === 1 ? 'tag-gene-on' : 'tag-gene-off'}`;
+          if (el.className !== cls) el.className = cls;
+          const txt = `${g.code} • ${g.state === 1 ? 'ON (1)' : 'OFF (0)'}`;
+          if (el.textContent !== txt) el.textContent = txt;
+          items.push({ el, x: (_tagV.x * 0.5 + 0.5) * window.innerWidth, y: (-_tagV.y * 0.5 + 0.5) * window.innerHeight, pri: g.state === 1 ? 6 : 5 });
         } else if (item.kind === 'floor') {
-          const p = item.pos.clone().project(camera);
-          if (p.z > 1) {
-            item.el.style.display = 'none';
-            return;
-          }
-          item.el.style.display = 'block';
-          item.el.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
-          item.el.style.top = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
+          _tagV.copy(item.pos).project(camera);
+          if (_tagV.z > 1) { el.style.display = 'none'; return; }
+          items.push({ el, x: (_tagV.x * 0.5 + 0.5) * window.innerWidth, y: (-_tagV.y * 0.5 + 0.5) * window.innerHeight, pri: 3 });
         }
       });
+      layoutTags(items);
     }
 
     function toggleClockRun() {

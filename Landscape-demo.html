@@ -171,7 +171,9 @@
     /* Engraved / Stamped Museum Specimen Labels */
     .museum-tag {
       position: absolute;
-      transform: translate(-50%, -50%);
+      left: 0;
+      top: 0;
+      will-change: transform;
       pointer-events: none;
       background-color: var(--tag-bg);
       border: 1px solid var(--border-color);
@@ -2717,88 +2719,126 @@
       }
     }
 
+
+    /* Shared label layout: priority-ordered, collision-avoiding, sub-pixel stable */
+    function layoutTags(items) {
+      const W = window.innerWidth, H = window.innerHeight;
+      items.sort((a, b) => b.pri - a.pri);
+      const placed = [];
+      for (const it of items) {
+        const el = it.el;
+        if (el.style.display !== 'block') el.style.display = 'block';
+        if (el._t !== el.textContent) {
+          el._t = el.textContent;
+          el._w = el.offsetWidth;
+          el._h = el.offsetHeight;
+        }
+        const w = el._w || 60, h = el._h || 16;
+        const x = Math.round(it.x), baseY = Math.round(it.y);
+        let ok = false, ty = baseY;
+        if (x > -w && x < W + w && baseY > -h && baseY < H + h) {
+          const start = el._k || 0;
+          for (let n = 0; n < 6 && !ok; n++) {
+            const k = (start + n) % 6;
+            const yy = baseY - k * (h + 3);
+            const l = x - w / 2, r = x + w / 2, t = yy - h / 2, b = yy + h / 2;
+            if (!placed.some((p) => l < p.r && r > p.l && t < p.b && b > p.t)) {
+              ok = true; ty = yy; el._k = k;
+              placed.push({ l, r, t, b });
+            }
+          }
+        }
+        const tf = `translate3d(${x}px, ${ty}px, 0) translate(-50%, -50%)`;
+        if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
+        const op = ok ? '' : '0';
+        if (el._op !== op) { el._op = op; el.style.opacity = op; }
+      }
+    }
+
+    const _tagV = new THREE.Vector3();
     function projectWorldToScreen(worldPos) {
-      const projected = worldPos.clone().project(camera);
-      if (projected.z > 1) return null;
+      _tagV.copy(worldPos).project(camera);
+      if (_tagV.z > 1) return null;
       return {
-        x: (projected.x * 0.5 + 0.5) * window.innerWidth,
-        y: (-projected.y * 0.5 + 0.5) * window.innerHeight
+        x: (_tagV.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-_tagV.y * 0.5 + 0.5) * window.innerHeight
       };
     }
 
+    let _prevLabeledIds = new Set();
     function updateProjectedTags() {
       if (!EXHIBIT_STATE.showLabels) return;
       if (projectedTagElements.length === 0) rebuildProjectedTags();
+      camera.updateMatrixWorld(); // projection must use this frame's camera, not last frame's
 
       const cameraBelow = camera.position.y < -0.5;
       const pegsVisible = EXHIBIT_STATE.showWires && (EXHIBIT_STATE.xraySurface || cameraBelow);
+      const items = [];
 
       projectedTagElements.forEach(({ el, spec }) => {
-        if (spec.kind === 'peg') {
-          if (!pegsVisible) {
-            el.style.display = 'none';
-            return;
-          }
-          if (typeof spec.pegIndex === 'number') {
-            const peg = GENE_PEGS[spec.pegIndex];
-            el.textContent = `Peg: ${peg.code} (${peg.tension.toFixed(1)}×)`;
-          }
-        }
-
-        const worldY = typeof spec.fixedY === 'number'
-          ? spec.fixedY
-          : evaluatePotential(spec.x, spec.z) + spec.yOffset;
-        const screen = projectWorldToScreen(new THREE.Vector3(spec.x, worldY, spec.z));
-        if (!screen) {
+        if (spec.kind === 'peg' && !pegsVisible) {
           el.style.display = 'none';
           return;
         }
-        el.style.display = 'block';
-        el.style.left = `${screen.x}px`;
-        el.style.top = `${screen.y}px`;
+        if (spec.kind === 'peg' && typeof spec.pegIndex === 'number') {
+          const peg = GENE_PEGS[spec.pegIndex];
+          const txt = `Peg: ${peg.code} (${peg.tension.toFixed(1)}×)`;
+          if (el.textContent !== txt) el.textContent = txt;
+        }
+        const worldY = typeof spec.fixedY === 'number'
+          ? spec.fixedY
+          : evaluatePotential(spec.x, spec.z) + spec.yOffset;
+        const screen = projectWorldToScreen(_tagV.set(spec.x, worldY, spec.z));
+        if (!screen) { el.style.display = 'none'; return; }
+        items.push({ el, x: screen.x, y: screen.y, pri: spec.kind === 'basin' ? 8 : spec.kind === 'peg' ? 6 : 5 });
       });
 
-      // Label moving / tracked / hovered cell spheres dynamically
+      // Cell labels: tracked/hovered first, then the fastest movers. Cells that were
+      // already labelled keep their label until they clearly stop (hysteresis, no flicker).
       const labeledCells = [];
       const tracked = getSelectedCell();
       if (tracked) labeledCells.push(tracked);
-
       if (EXHIBIT_STATE.hoveredCellId && EXHIBIT_STATE.hoveredCellId !== tracked?.id) {
         const hovered = cellSpheres.find((c) => c.id === EXHIBIT_STATE.hoveredCellId);
         if (hovered) labeledCells.push(hovered);
       }
+      const speed = (c) => Math.hypot(c.vx, c.vz);
+      const movers = cellSpheres
+        .filter((c) => !labeledCells.includes(c) && speed(c) > (_prevLabeledIds.has(c.id) ? 0.12 : 0.3))
+        .sort((a, b) => (_prevLabeledIds.has(b.id) - _prevLabeledIds.has(a.id)) || (speed(b) - speed(a)));
+      for (let i = 0; i < Math.min(2, movers.length); i++) labeledCells.push(movers[i]);
+      _prevLabeledIds = new Set(labeledCells.map((c) => c.id));
 
-      // Also label up to 2 fastest-moving cells so moving parts are clearly identified
-      const movingSorted = cellSpheres
-        .filter((c) => !labeledCells.includes(c) && Math.hypot(c.vx, c.vz) > 0.25)
-        .sort((a, b) => Math.hypot(b.vx, b.vz) - Math.hypot(a.vx, a.vz));
-      for (let i = 0; i < Math.min(2, movingSorted.length); i++) {
-        labeledCells.push(movingSorted[i]);
-      }
+      // Stable tag-to-cell assignment: a cell keeps the same DOM tag while labelled.
+      const used = new Set();
+      const assign = new Map();
+      labeledCells.forEach((c) => {
+        const i = dynamicCellTagPool.findIndex((t, ti) => t._cellId === c.id && !used.has(ti));
+        if (i >= 0) { used.add(i); assign.set(c.id, i); }
+      });
+      labeledCells.forEach((c) => {
+        if (assign.has(c.id)) return;
+        const i = dynamicCellTagPool.findIndex((t, ti) => !used.has(ti));
+        if (i >= 0) { used.add(i); assign.set(c.id, i); dynamicCellTagPool[i]._cellId = c.id; }
+      });
+      dynamicCellTagPool.forEach((tagEl, ti) => { if (!used.has(ti)) { tagEl._cellId = null; tagEl.style.display = 'none'; } });
 
-      dynamicCellTagPool.forEach((tagEl, idx) => {
-        const cell = labeledCells[idx];
-        if (!cell) {
-          tagEl.style.display = 'none';
-          return;
-        }
+      labeledCells.forEach((cell) => {
+        const tagEl = dynamicCellTagPool[assign.get(cell.id)];
+        if (!tagEl) return;
         const surfaceY = evaluatePotential(cell.x, cell.z);
-        const screen = projectWorldToScreen(new THREE.Vector3(cell.x, surfaceY + cell.radius * 2 + 0.42, cell.z));
-        if (!screen) {
-          tagEl.style.display = 'none';
-          return;
-        }
+        const screen = projectWorldToScreen(_tagV.set(cell.x, surfaceY + cell.radius * 2 + 0.42, cell.z));
+        if (!screen) { tagEl.style.display = 'none'; return; }
         const fate = classifyCellFate(cell);
         const stateSuffix = EXHIBIT_STATE.oskmPulseTimer > 0
           ? '↑ Reprogramming'
-          : cell.pinned
-            ? 'Pinned'
-            : fate.label;
-        tagEl.textContent = `Cell #${cell.id} • ${stateSuffix}`;
-        tagEl.style.display = 'block';
-        tagEl.style.left = `${screen.x}px`;
-        tagEl.style.top = `${screen.y}px`;
+          : cell.pinned ? 'Pinned' : fate.label;
+        const txt = `Cell #${cell.id} • ${stateSuffix}`;
+        if (tagEl.textContent !== txt) tagEl.textContent = txt;
+        items.push({ el: tagEl, x: screen.x, y: screen.y, pri: cell === tracked ? 12 : 10 });
       });
+
+      layoutTags(items);
     }
 
     function setupPointerInteraction(domElement) {
