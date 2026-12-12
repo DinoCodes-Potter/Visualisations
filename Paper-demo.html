@@ -568,7 +568,23 @@
             <span id="scale-phylum" class="font-semibold">E. coli (~2,000 genes)</span>
           </div>
         </div>
-        <p class="text-[9.5px] text-swiss-muted leading-snug">Illustrative power-law estimates in the spirit of Kauffman (1969), not simulated here. Later work found attractor counts grow faster than any power law, so treat the large-N values as historical, not predictive.</p>
+        <p class="text-[9.5px] text-swiss-muted leading-snug">The N-slider values above are illustrative power-law estimates in the spirit of Kauffman (1969), not simulated. Later work found attractor counts grow faster than any power law, so treat the large-N values as historical, not predictive. The measured data below comes from this page's own simulations (N ≤ 20).</p>
+
+        <div class="border-t swiss-divider pt-2 flex flex-col gap-1.5">
+          <span class="text-[10px] font-mono-swiss uppercase tracking-wider text-swiss-muted font-semibold">Measured scaling (exact)</span>
+          <div class="grid grid-cols-2 gap-1">
+            <button id="lab-run-quick" onclick="runScalingLab(false)" class="swiss-btn-subtle justify-center py-1 text-[10px] whitespace-nowrap">Run N ≤ 16</button>
+            <button id="lab-run-full" onclick="runScalingLab(true)" class="swiss-btn-subtle justify-center py-1 text-[10px] whitespace-nowrap">Full N ≤ 20</button>
+          </div>
+          <div class="h-1 rounded bg-swiss-subtle"><div id="lab-progress" class="h-1 rounded" style="width:0%;background:var(--text-primary)"></div></div>
+          <div class="grid grid-cols-2 gap-1">
+            <button id="lab-metric-att" onclick="setLabMetric('att')" class="swiss-btn justify-center py-1 text-[10px] is-active">Attractors</button>
+            <button id="lab-metric-len" onclick="setLabMetric('len')" class="swiss-btn justify-center py-1 text-[10px]">Cycle length</button>
+          </div>
+          <div id="lab-table" class="bg-swiss-subtle p-2 rounded-[3px] border swiss-divider font-mono-swiss text-[9.5px] text-swiss-sec">No data yet. Press Run to measure.</div>
+          <div id="lab-summary" class="text-[9.5px] text-swiss-muted leading-snug"></div>
+          <p class="text-[9.5px] text-swiss-muted leading-snug">Random nets from the same ensemble as above (distinct inputs, unbiased rules; respects the constants toggle: with constants allowed, half of all K=1 rules are constant, which keeps K=1 attractor counts low). Every state of each sampled net is followed to its attractor, so counts per net are exact; the averages are over sampled nets. Open the Scaling Lab camera view for the 3D chart.</p>
+        </div>
       </div>
 
       <!-- 3. Markov Noise Perturbation Matrix & Canalized Transitions (Figs. 9–10) -->
@@ -600,6 +616,9 @@
           </button>
           <button onclick="setCameraView('attractors')" id="view-attractors" class="swiss-btn justify-center py-1.5 text-[10px]">
             Attractor Basins
+          </button>
+          <button onclick="setCameraView('lab')" id="view-lab" class="swiss-btn justify-center py-1.5 text-[10px] col-span-2">
+            Scaling Lab (measured data)
           </button>
           <button onclick="setCameraView('side')" id="view-side" class="swiss-btn justify-center py-1.5 text-[10px]">
             Elevation View
@@ -664,6 +683,104 @@
     </div>
   </nav>
 
+  <script id="scaling-worker-src" type="text/plain">
+// Scaling Lab worker: exact attractor enumeration for random Boolean nets (all 2^N states).
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Same ensemble as the demo: K distinct inputs per gene (never itself), each truth-table row 0/1 with p = 0.5,
+// optionally rejecting the two constant rules.
+function makeNet(N, K, excl, rnd) {
+  const net = [];
+  for (let i = 0; i < N; i++) {
+    const pool = [];
+    for (let j = 0; j < N; j++) if (j !== i) pool.push(j);
+    for (let j = pool.length - 1; j > 0; j--) {
+      const r = Math.floor(rnd() * (j + 1));
+      const t = pool[j]; pool[j] = pool[r]; pool[r] = t;
+    }
+    const inputs = pool.slice(0, K).sort((a, b) => a - b);
+    const rows = 1 << K;
+    let tt;
+    for (;;) {
+      tt = new Uint8Array(rows);
+      let sum = 0;
+      for (let r = 0; r < rows; r++) { tt[r] = rnd() < 0.5 ? 0 : 1; sum += tt[r]; }
+      if (!excl || (sum > 0 && sum < rows)) break;
+    }
+    net.push({ inputs, tt });
+  }
+  return net;
+}
+
+// Returns every attractor (state cycle) of the synchronous net as {len, basin}: its length and the number of the
+// 2^N states that end up on it (its basin of attraction, cycle states included).
+function attractors(N, net, next, color, cid) {
+  const S = 1 << N;
+  for (let s = 0; s < S; s++) {
+    let r = 0;
+    for (let i = 0; i < N; i++) {
+      const g = net[i];
+      let a = 0;
+      for (let j = 0; j < g.inputs.length; j++) a = a * 2 + ((s >> g.inputs[j]) & 1);
+      r |= g.tt[a] << i;
+    }
+    next[s] = r >>> 0;
+  }
+  color.fill(0, 0, S);
+  const lens = [];
+  const basins = [];
+  for (let s0 = 0; s0 < S; s0++) {
+    if (color[s0]) continue;
+    let x = s0;
+    while (color[x] === 0) { color[x] = 1; x = next[x]; }
+    let id;
+    if (color[x] === 1) {
+      let len = 1, y = next[x];
+      while (y !== x) { len++; y = next[y]; }
+      id = lens.length;
+      lens.push(len);
+      basins.push(0);
+    } else {
+      id = cid[x];
+    }
+    x = s0;
+    while (color[x] === 1) { color[x] = 2; cid[x] = id; basins[id]++; x = next[x]; }
+  }
+  return { lens, basins };
+}
+
+if (typeof WorkerGlobalScope !== 'undefined') {
+  self.onmessage = (ev) => {
+    const { K, sizes, excl, seed } = ev.data;
+    for (const { N, nets } of sizes) {
+      const rnd = mulberry32((seed + K * 1000003 + N * 7919) >>> 0);
+      const S = 1 << N;
+      const next = new Uint32Array(S);
+      const color = new Uint8Array(S);
+      const cid = new Int32Array(S);
+      const att = [];
+      const lens = [];
+      const wts = [];
+      for (let t = 0; t < nets; t++) {
+        const res = attractors(N, makeNet(N, K, excl, rnd), next, color, cid);
+        att.push(res.lens.length);
+        for (let i = 0; i < res.lens.length; i++) { lens.push(res.lens[i]); wts.push(res.basins[i] / S); }
+        self.postMessage({ type: 'net', K, N });
+      }
+      self.postMessage({ type: 'size', K, N, nets, att, lens, wts });
+    }
+    self.postMessage({ type: 'done', K });
+  };
+}
+
+  </script>
   <script>
     /**
      * ============================================================================
@@ -681,6 +798,7 @@
     const STATE = {
       theme: 'light',
       K: 2,                     // Inputs per gene: 1, 2, 3, or 5 (K=N chaotic limit)
+      labMode: false,
       excludeConstants: false,  // Exclude tautology (all 1s) & contradiction (all 0s)
       genomeN: 2000,            // Genome size N for Kauffman scaling projections (16 .. 2,000,000)
       clockRunning: true,
@@ -706,7 +824,7 @@
 
     // Each gene i has: inputs[0..K-1], truthTable[0..2^K - 1], state (0 or 1), mesh, halo, pos3D
     let genes = [];
-    let linksGroup, genesGroup, trajectoryGroup, basinFloorMesh;
+    let linksGroup, genesGroup, trajectoryGroup, basinFloorMesh, stageGrid;
     let scene, camera, renderer, controls;
     let ambientLight, hemiLight, keyLight;
     let raycaster, pointerNDC;
@@ -721,7 +839,8 @@
       oblique: { pos: new THREE.Vector3(0, 12.5, 22.0), target: new THREE.Vector3(0, 0.2, 0) },
       top: { pos: new THREE.Vector3(0, 24.5, 1.5), target: new THREE.Vector3(0, 0, 0) },
       attractors: { pos: new THREE.Vector3(11.5, 9.5, 14.5), target: new THREE.Vector3(0, -1.8, 0) },
-      side: { pos: new THREE.Vector3(21.0, 4.5, 0.5), target: new THREE.Vector3(0, 0.2, 0) }
+      side: { pos: new THREE.Vector3(21.0, 4.5, 0.5), target: new THREE.Vector3(0, 0.2, 0) },
+      lab: { pos: new THREE.Vector3(0, 15.0, 40.0), target: new THREE.Vector3(0, 3.0, 0) }
     };
 
     const DEMO_STEPS = [
@@ -1058,6 +1177,7 @@
       const gridHelper = new THREE.GridHelper(20, 20, '#B8B8B2', '#DCDCD6');
       gridHelper.position.set(0, -2.41, 0);
       scene.add(gridHelper);
+      stageGrid = gridHelper;
 
       genesGroup = new THREE.Group();
       linksGroup = new THREE.Group();
@@ -1069,6 +1189,7 @@
       raycaster = new THREE.Raycaster();
       pointerNDC = new THREE.Vector2();
       setupPointerInteraction(renderer.domElement);
+      setupLabTooltip(renderer.domElement);
       setupDraggablePanels();
       setupKeyboardControls();
 
@@ -1141,7 +1262,7 @@
         });
       });
 
-      linksGroup.visible = STATE.showWires;
+      linksGroup.visible = STATE.showWires && !STATE.labMode;
       rebuildProjectedTags();
       updateGeneInspectorUI();
       updateReadouts();
@@ -1504,6 +1625,7 @@
     }
 
     function updateProjectedTags() {
+      if (STATE.labMode) return;
       if (!STATE.showLabels) return;
       if (projectedTagElements.length === 0) rebuildProjectedTags();
 
@@ -1551,7 +1673,7 @@
 
     function toggleWiresVisibility() {
       STATE.showWires = !STATE.showWires;
-      if (linksGroup) linksGroup.visible = STATE.showWires;
+      if (linksGroup) linksGroup.visible = STATE.showWires && !STATE.labMode;
       const btn = document.getElementById('btn-wires');
       if (btn) btn.classList.toggle('is-active', STATE.showWires);
     }
@@ -1567,6 +1689,7 @@
     function setCameraView(viewKey) {
       const v = CAMERA_VIEWS[viewKey];
       if (!v) return;
+      setLabMode(viewKey === 'lab');
       document.querySelectorAll('[id^="view-"]').forEach((b) => b.classList.remove('is-active'));
       const active = document.getElementById(`view-${viewKey}`);
       if (active) active.classList.add('is-active');
@@ -1580,6 +1703,434 @@
       };
     }
 
+    // =====================================================================================================
+    // SCALING LAB: measured (not assumed) attractor statistics of random Boolean nets.
+    // For each N (6..20) and K (1,2,3) many random nets are generated and EVERY one of the 2^N states is
+    // followed to its attractor, so attractor counts and cycle lengths are exact for each net sampled.
+    // =====================================================================================================
+    const LAB = {
+      sizes: [6, 8, 10, 12, 14, 16, 18, 20],
+      netsFor: { 6: 100, 8: 100, 10: 100, 12: 80, 14: 60, 16: 40, 18: 24, 20: 14 },
+      Ks: [1, 2, 3],
+      colors: { 1: '#5B7DB1', 2: '#1F8A70', 3: '#D1495B' },
+      data: { 1: {}, 2: {}, 3: {} },
+      workers: [],
+      running: false,
+      metric: 'att',
+      seed: 20260101,
+      group: null,
+      pickables: [],
+      totalNets: 0,
+      doneNets: 0,
+      doneSizes: 0,
+      plannedSizes: 0,
+      tip: null,
+      autoStarted: false
+    };
+
+    // Cycle-length statistics are weighted by basin size: each net contributes weight 1 spread over its attractors in
+    // proportion to the fraction of the 2^N states that flow into them. That is the cycle you land on from a random
+    // start state, the quantity Kauffman measured. The per-attractor (unweighted) median is kept for the tooltip.
+    function labStats(rec) {
+      const a = rec.att;
+      const n = a.length;
+      const mean = a.reduce((x, y) => x + y, 0) / n;
+      const sd = Math.sqrt(a.reduce((x, y) => x + (y - mean) * (y - mean), 0) / Math.max(1, n - 1));
+      const idx = rec.lens.map((_, i) => i).sort((i, j) => rec.lens[i] - rec.lens[j]);
+      const totalW = rec.wts.reduce((x, y) => x + y, 0);
+      const wq = (p) => {
+        let cum = 0;
+        for (const i of idx) { cum += rec.wts[i]; if (cum >= p * totalW - 1e-12) return rec.lens[i]; }
+        return rec.lens[idx[idx.length - 1]];
+      };
+      const L = rec.lens.slice().sort((x, y) => x - y);
+      return {
+        n, mean, se: sd / Math.sqrt(n),
+        med: wq(0.5), q25: wq(0.25), q75: wq(0.75),
+        medAttractor: L[Math.floor((L.length - 1) / 2)],
+        maxLen: L[L.length - 1], nCycles: L.length
+      };
+    }
+
+    function labHasData() {
+      return LAB.Ks.some((K) => Object.keys(LAB.data[K]).length > 0);
+    }
+
+    function runScalingLab(full) {
+      if (LAB.running) { cancelScalingLab(); return; }
+      const sizes = LAB.sizes.filter((N) => full || N <= 16);
+      LAB.data = { 1: {}, 2: {}, 3: {} };
+      LAB.running = true;
+      LAB.plannedSizes = sizes.length * LAB.Ks.length;
+      LAB.doneSizes = 0;
+      LAB.doneNets = 0;
+      LAB.totalNets = sizes.reduce((acc, N) => acc + LAB.netsFor[N], 0) * LAB.Ks.length;
+      updateLabUI();
+      buildScalingChart();
+
+      const src = document.getElementById('scaling-worker-src').textContent;
+      let url = null;
+      try {
+        url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+        LAB.workers = LAB.Ks.map((K) => {
+          const w = new Worker(url);
+          w.onmessage = (e) => onLabMessage(e.data);
+          w.onerror = () => { showNotice('Worker failed; Scaling Lab stopped'); cancelScalingLab(); };
+          w.postMessage({ K, sizes: sizes.map((N) => ({ N, nets: LAB.netsFor[N] })), excl: STATE.excludeConstants, seed: LAB.seed });
+          return w;
+        });
+      } catch (err) {
+        showNotice('Web Workers unavailable in this browser');
+        LAB.running = false;
+        updateLabUI();
+      }
+    }
+
+    function cancelScalingLab() {
+      LAB.workers.forEach((w) => w.terminate());
+      LAB.workers = [];
+      LAB.running = false;
+      updateLabUI();
+    }
+
+    function onLabMessage(m) {
+      if (!LAB.running) return;
+      if (m.type === 'net') {
+        LAB.doneNets++;
+        if (LAB.doneNets % 4 === 0) updateLabProgress();
+      } else if (m.type === 'size') {
+        LAB.data[m.K][m.N] = { att: m.att, lens: m.lens, wts: m.wts };
+        LAB.doneSizes++;
+        updateLabUI();
+        buildScalingChart();
+      } else if (m.type === 'done') {
+        if (LAB.doneSizes >= LAB.plannedSizes) {
+          LAB.workers.forEach((w) => w.terminate());
+          LAB.workers = [];
+          LAB.running = false;
+          updateLabUI();
+        }
+      }
+    }
+
+    function setLabMetric(metric) {
+      LAB.metric = metric;
+      updateLabUI();
+      buildScalingChart();
+    }
+
+    function updateLabProgress() {
+      const bar = document.getElementById('lab-progress');
+      if (bar) bar.style.width = `${LAB.totalNets ? Math.min(100, (LAB.doneNets / LAB.totalNets) * 100).toFixed(1) : 0}%`;
+    }
+
+    // least-squares slope of ln(value) against ln(N) over N >= 8
+    function labSlope(K, metric) {
+      const pts = [];
+      Object.keys(LAB.data[K]).forEach((n) => {
+        const N = Number(n);
+        if (N < 8) return;
+        const st = labStats(LAB.data[K][n]);
+        const v = metric === 'att' ? st.mean : st.med;
+        if (v > 0) pts.push([Math.log(N), Math.log(v)]);
+      });
+      if (pts.length < 3) return null;
+      const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+      const my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+      let num = 0, den = 0;
+      pts.forEach((p) => { num += (p[0] - mx) * (p[1] - my); den += (p[0] - mx) * (p[0] - mx); });
+      return den > 0 ? num / den : null;
+    }
+
+    function updateLabUI() {
+      updateLabProgress();
+      const q = document.getElementById('lab-run-quick');
+      const f = document.getElementById('lab-run-full');
+      if (q) q.textContent = LAB.running ? 'Stop' : 'Run N ≤ 16';
+      if (f) f.disabled = LAB.running;
+      ['att', 'len'].forEach((m) => {
+        const b = document.getElementById(`lab-metric-${m}`);
+        if (b) b.classList.toggle('is-active', LAB.metric === m);
+      });
+
+      const tbl = document.getElementById('lab-table');
+      if (tbl) {
+        if (!labHasData()) {
+          tbl.textContent = LAB.running ? 'Enumerating all 2^N states of random nets…' : 'No data yet. Press Run to measure.';
+        } else {
+          const sizes = LAB.sizes.filter((N) => LAB.Ks.some((K) => LAB.data[K][N]));
+          let html = '<div class="grid grid-cols-4 gap-x-2 gap-y-0.5"><span class="text-swiss-muted">N</span>' +
+            LAB.Ks.map((K) => `<span style="color:${LAB.colors[K]}" class="font-semibold">K=${K}</span>`).join('');
+          sizes.forEach((N) => {
+            html += `<span>${N}</span>`;
+            LAB.Ks.forEach((K) => {
+              const rec = LAB.data[K][N];
+              if (!rec) { html += '<span>…</span>'; return; }
+              const st = labStats(rec);
+              html += `<span>${st.mean.toFixed(1)} · ${st.med}</span>`;
+            });
+          });
+          html += '</div><div class="mt-1 text-swiss-muted">cell = mean attractors · median cycle length from a random start state</div>';
+          tbl.innerHTML = html;
+        }
+      }
+
+      const sum = document.getElementById('lab-summary');
+      if (sum) {
+        const slopes = [];
+        [2, 3].forEach((K) => {
+          const sa = labSlope(K, 'att');
+          if (sa !== null) slopes.push(`K=${K}: N^${sa.toFixed(2)}`);
+        });
+        const maxN = Math.max(0, ...LAB.sizes.filter((N) => LAB.Ks.every((K) => LAB.data[K][N])));
+        let html = '';
+        if (slopes.length) html += `<strong>Attractor count, local log–log slope (N ≥ 8):</strong> ${slopes.join(', ')}. A √N law would give 0.5. These are small-N trends, not asymptotic exponents. `;
+        if (maxN) {
+          const lens = LAB.Ks.map((K) => `K=${K}: ${labStats(LAB.data[K][maxN]).med}`).join(', ');
+          html += `<br><strong>Median cycle length from a random start at N=${maxN}:</strong> ${lens}.`;
+        }
+        sum.innerHTML = html;
+      }
+    }
+
+    function labSprite(text, opts = {}) {
+      const size = opts.size || 0.8;
+      const dark = STATE.theme === 'dark';
+      const color = opts.color || (dark ? '#D8D8D2' : '#33332F');
+      const fs = 44;
+      const font = `${opts.bold ? '600 ' : ''}${fs}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
+      const cv = document.createElement('canvas');
+      const ctx = cv.getContext('2d');
+      ctx.font = font;
+      const w = Math.ceil(ctx.measureText(text).width) + 20;
+      cv.width = w;
+      cv.height = fs + 20;
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, w / 2, cv.height / 2);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.minFilter = THREE.LinearFilter;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set((size * w) / cv.height, size, 1);
+      sp.renderOrder = 10;
+      if (opts.anchorRight) sp.center.set(1, 0.5);
+      if (opts.anchorLeft) sp.center.set(0, 0.5);
+      return sp;
+    }
+
+    function disposeTree(obj) {
+      obj.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      });
+    }
+
+    function buildScalingChart() {
+      if (!LAB.group) {
+        LAB.group = new THREE.Group();
+        LAB.group.position.set(0, -2.2, 0);
+        LAB.group.visible = STATE.labMode;
+        scene.add(LAB.group);
+      }
+      const g = LAB.group;
+      while (g.children.length) {
+        const c = g.children[g.children.length - 1];
+        g.remove(c);
+        disposeTree(c);
+      }
+      LAB.pickables = [];
+
+      const dark = STATE.theme === 'dark';
+      const H = 8.5;
+      const mapX = (N) => -8.2 + ((N - 6) / 14) * 16.4;
+      const laneZ = { 1: -4.5, 2: 0, 3: 4.5 };
+      const att = LAB.metric === 'att';
+      const val = (st) => (att ? st.mean : st.med);
+      const lo = (st) => (att ? Math.max(1, st.mean - st.se) : st.q25);
+      const hi = (st) => (att ? st.mean + st.se : st.q75);
+
+      const stats = { 1: {}, 2: {}, 3: {} };
+      let top = 1;
+      LAB.Ks.forEach((K) => {
+        Object.keys(LAB.data[K]).forEach((n) => {
+          stats[K][n] = labStats(LAB.data[K][n]);
+          top = Math.max(top, hi(stats[K][n]), val(stats[K][n]));
+        });
+      });
+      // attractor counts (a few) on a linear axis; cycle lengths (span decades) on a log axis
+      const decades = Math.max(1, Math.ceil(Math.log10(top)));
+      const linTop = Math.max(4, Math.ceil(top));
+      const mapY = att
+        ? (v) => (H * Math.max(v, 0)) / linTop
+        : (v) => (H * Math.log10(Math.max(v, 1))) / decades;
+
+      // floor and lane strips
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 14),
+        new THREE.MeshBasicMaterial({ color: dark ? '#1F232A' : '#E6E5E0', transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      g.add(floor);
+      LAB.Ks.forEach((K) => {
+        const strip = new THREE.Mesh(
+          new THREE.PlaneGeometry(18.6, 3.4),
+          new THREE.MeshBasicMaterial({ color: LAB.colors[K], transparent: true, opacity: dark ? 0.16 : 0.12, side: THREE.DoubleSide })
+        );
+        strip.rotation.x = -Math.PI / 2;
+        strip.position.set(0, 0.01, laneZ[K]);
+        g.add(strip);
+        const lbl = labSprite(`K = ${K}`, { size: 0.8, color: LAB.colors[K], bold: true, anchorRight: true });
+        lbl.position.set(-9.5, 0.3, laneZ[K]);
+        g.add(lbl);
+      });
+
+      // y grid on the back wall (log decades) with labels
+      const gridPts = [];
+      const ticks = att
+        ? Array.from({ length: linTop + 1 }, (_, v) => v).filter((v) => linTop <= 8 || v % 2 === 0)
+        : Array.from({ length: decades + 1 }, (_, d) => Math.pow(10, d));
+      ticks.forEach((tv) => {
+        const y = mapY(tv);
+        gridPts.push(new THREE.Vector3(-9.2, y, -7), new THREE.Vector3(9.2, y, -7));
+        const t = labSprite(String(tv), { size: 0.7, anchorRight: true });
+        t.position.set(-9.5, y, -7);
+        g.add(t);
+      });
+      const wallLines = new THREE.LineSegments(
+        new THREE.BufferGeometry().setFromPoints(gridPts),
+        new THREE.LineBasicMaterial({ color: dark ? '#4A4F57' : '#B8B8B2', transparent: true, opacity: 0.8 })
+      );
+      g.add(wallLines);
+
+      // x ticks
+      LAB.sizes.forEach((N) => {
+        const t = labSprite(String(N), { size: 0.75 });
+        t.position.set(mapX(N), 0.0, 7.9);
+        g.add(t);
+      });
+      const xTitle = labSprite('genes N  (all 2^N states followed to their attractors)', { size: 0.6 });
+      xTitle.position.set(0, 0.0, 10.4);
+      g.add(xTitle);
+      const title = labSprite(
+        att ? 'Mean attractors per net (±1 SE)' : 'Median cycle length from a random start (IQR, log scale)',
+        { size: 0.75, bold: true }
+      );
+      title.position.set(0, H + 1.5, -7);
+      g.add(title);
+
+      // reference: the √(N/2) / N^0.55 style estimate used in the historical panel, on the K=2 lane
+      const refPts = [];
+      for (let N = 6; N <= 20.001; N += 0.5) {
+        const v = att ? Math.sqrt(N / 2) : Math.pow(N, 0.55);
+        refPts.push(new THREE.Vector3(mapX(N), mapY(v), laneZ[2] - 1.0));
+      }
+      const refLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(refPts),
+        new THREE.LineDashedMaterial({ color: dark ? '#A9A9A2' : '#6D6D67', dashSize: 0.3, gapSize: 0.22 })
+      );
+      refLine.computeLineDistances();
+      g.add(refLine);
+      const refLbl = labSprite(att ? 'dashed = historical √(N/2) estimate' : 'dashed = historical N^0.55 estimate', { size: 0.6, anchorLeft: true });
+      refLbl.position.set(-9.2, H + 0.4, -7);
+      g.add(refLbl);
+
+      // data series
+      LAB.Ks.forEach((K) => {
+        const Ns = Object.keys(stats[K]).map(Number).sort((a, b) => a - b);
+        if (!Ns.length) return;
+        const pts = Ns.map((N) => new THREE.Vector3(mapX(N), mapY(val(stats[K][N])), laneZ[K]));
+        if (pts.length >= 2) {
+          const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2);
+          g.add(new THREE.Mesh(
+            new THREE.TubeGeometry(curve, Math.max(16, pts.length * 12), 0.07, 8, false),
+            new THREE.MeshStandardMaterial({ color: LAB.colors[K], roughness: 0.5, metalness: 0.1 })
+          ));
+        }
+        const whiskers = [];
+        Ns.forEach((N) => {
+          const st = stats[K][N];
+          const x = mapX(N);
+          const yl = mapY(lo(st));
+          const yh = mapY(hi(st));
+          whiskers.push(new THREE.Vector3(x, yl, laneZ[K]), new THREE.Vector3(x, yh, laneZ[K]));
+          whiskers.push(new THREE.Vector3(x - 0.22, yl, laneZ[K]), new THREE.Vector3(x + 0.22, yl, laneZ[K]));
+          whiskers.push(new THREE.Vector3(x - 0.22, yh, laneZ[K]), new THREE.Vector3(x + 0.22, yh, laneZ[K]));
+          const s = new THREE.Mesh(
+            new THREE.SphereGeometry(0.27, 20, 14),
+            new THREE.MeshStandardMaterial({ color: LAB.colors[K], roughness: 0.35, metalness: 0.15 })
+          );
+          s.position.set(x, mapY(val(st)), laneZ[K]);
+          s.userData = {
+            tip: `K=${K}, N=${N}  (${st.n} random nets, ${st.nCycles} attractors)\n` +
+              `mean attractors ${st.mean.toFixed(2)} ± ${st.se.toFixed(2)} SE\n` +
+              `cycle reached from a random start: median ${st.med}, IQR ${st.q25}–${st.q75}\n` +
+              `per-attractor median ${st.medAttractor}, longest ${st.maxLen}`
+          };
+          g.add(s);
+          LAB.pickables.push(s);
+        });
+        g.add(new THREE.LineSegments(
+          new THREE.BufferGeometry().setFromPoints(whiskers),
+          new THREE.LineBasicMaterial({ color: LAB.colors[K] })
+        ));
+      });
+
+      if (!labHasData()) {
+        const msg = labSprite(LAB.running ? 'Measuring…' : 'Press Run in the Scaling panel to measure', { size: 1.0, bold: true });
+        msg.position.set(0, H / 2, 0);
+        g.add(msg);
+      }
+    }
+
+    function setLabMode(on) {
+      STATE.labMode = on;
+      if (genesGroup) genesGroup.visible = !on;
+      if (linksGroup) linksGroup.visible = !on && STATE.showWires;
+      if (trajectoryGroup) trajectoryGroup.visible = !on;
+      if (basinFloorMesh) basinFloorMesh.visible = !on;
+      if (stageGrid) stageGrid.visible = !on;
+      if (on) {
+        if (STATE.demoActive) stopLiveDemo(); // the guided tour would otherwise pull the camera back to the net
+        if (!LAB.group) buildScalingChart();
+        LAB.group.visible = true;
+        projectedTagElements.forEach((it) => { it.el.style.display = 'none'; });
+        if (!labHasData() && !LAB.running && !LAB.autoStarted) {
+          LAB.autoStarted = true;
+          runScalingLab(false);
+        }
+      } else {
+        if (LAB.group) LAB.group.visible = false;
+        if (LAB.tip) LAB.tip.style.display = 'none';
+      }
+    }
+
+    function setupLabTooltip(domElement) {
+      LAB.tip = document.createElement('div');
+      LAB.tip.style.cssText = 'position:fixed;display:none;z-index:60;pointer-events:none;white-space:pre;padding:6px 8px;' +
+        'font:10px/1.35 "JetBrains Mono",ui-monospace,monospace;background:rgba(20,20,18,0.92);color:#F4F4F2;border-radius:3px;';
+      document.body.appendChild(LAB.tip);
+      domElement.addEventListener('pointermove', (e) => {
+        if (!STATE.labMode || !LAB.pickables.length) { LAB.tip.style.display = 'none'; return; }
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(LAB.pickables, false);
+        if (hits.length) {
+          LAB.tip.textContent = hits[0].object.userData.tip;
+          LAB.tip.style.left = `${e.clientX + 14}px`;
+          LAB.tip.style.top = `${e.clientY + 14}px`;
+          LAB.tip.style.display = 'block';
+        } else {
+          LAB.tip.style.display = 'none';
+        }
+      });
+    }
+
     function toggleTheme() {
       STATE.theme = STATE.theme === 'light' ? 'dark' : 'light';
       const isDark = STATE.theme === 'dark';
@@ -1591,6 +2142,7 @@
       if (basinFloorMesh) basinFloorMesh.material.color.set(isDark ? '#1F232A' : '#E6E5E0');
       syncGeneVisuals();
       analyzeCurrentTrajectory();
+      if (LAB.group) buildScalingChart();
     }
 
     function setupPointerInteraction(domElement) {
@@ -1599,6 +2151,7 @@
         downPos = { x: e.clientX, y: e.clientY };
       });
       domElement.addEventListener('pointerup', (e) => {
+        if (STATE.labMode) return;
         if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
         pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
         pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
